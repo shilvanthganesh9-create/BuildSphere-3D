@@ -14,8 +14,9 @@
   <!-- Leaflet GIS Map Engine CSS -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 
-  <!-- Main Stylesheet -->
+  <!-- Main & Drone Module Stylesheets -->
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="drone-survey.css">
 </head>
 <body>
 
@@ -203,10 +204,45 @@
     .bs-btn-primary:hover {
       opacity: 0.92;
     }
+
+    /* Extra Hub Card Accents & Sub-view Topbars */
+    .drone-hub-card { border-color: rgba(56, 189, 248, 0.45) !important; }
+    .drone-tag { background: rgba(56, 189, 248, 0.18) !important; color: #38bdf8 !important; }
+    .drone-icon { color: #38bdf8 !important; }
+    .drone-hub-btn { background: linear-gradient(135deg, #0284c7, #2563eb) !important; color: #fff !important; }
+
+    .emp-hub-card { border-color: rgba(16, 185, 129, 0.45) !important; }
+    .emp-tag { background: rgba(16, 185, 129, 0.18) !important; color: #34d399 !important; }
+    .emp-icon { color: #34d399 !important; }
+    .emp-hub-btn { background: linear-gradient(135deg, #059669, #10b981) !important; color: #fff !important; }
+
+    .subview-shell {
+      min-height: 100vh;
+      background: #020617;
+      padding-bottom: 40px;
+    }
+    .subview-navbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 14px 24px;
+      background: rgba(15, 23, 42, 0.95);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+      position: sticky;
+      top: 0;
+      z-index: 500;
+    }
+    .subview-nav-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
   </style>
 
   <!-- ======================================================================
-       VIEW 2: MODE SELECTION HUB (3 PIPELINES)
+       VIEW 2: MODE SELECTION HUB (5 INTEGRATED PIPELINES)
        ====================================================================== -->
   <div id="hub-view">
     <div class="top-nav">
@@ -217,7 +253,7 @@
     <div class="hub-container">
       <div class="hub-header">
         <h1>Select Engineering Pipeline</h1>
-        <p>Choose an environment to construct 3D villas, estimate civil structures, or plan building services</p>
+        <p>Survey plots by drone, construct 3D villas, connect with experts, estimate civil structures, or plan building services</p>
       </div>
 
       <div class="hub-grid">
@@ -226,19 +262,49 @@
           <div class="card-tag">Pipeline 1</div>
           <div class="card-icon"><i class="fa-solid fa-map-location-dot"></i></div>
           <h3>Real World 3D House Development</h3>
-          <p>Tag real Indian parcels via live Google Satellite with free mouse dragging, preview ground/street views, generate modern luxury elevations, and explore with 360° orbit and BGMI FPP controls.</p>
+          <p>Tag real Indian parcels via live Google Satellite with free mouse dragging, preview ground/street views, generate modern luxury elevations, and customize with AI voice &amp; typing controls.</p>
           <ul class="feature-bullets">
-            <li><i class="fa-solid fa-check"></i> Live Google Hybrid Satellite with Free Mouse Dragging & Panning</li>
-            <li><i class="fa-solid fa-check"></i> Ground / Street View Simulation for Selected Locations</li>
+            <li><i class="fa-solid fa-check"></i> Live Google Hybrid Satellite with Free Mouse Dragging &amp; Panning</li>
+            <li><i class="fa-solid fa-check"></i> AI Voice &amp; Typing House Customizer (Exterior &amp; Interior Rooms)</li>
             <li><i class="fa-solid fa-check"></i> 10 Distinct Contemporary Architectural Duplex Models</li>
-            <li><i class="fa-solid fa-check"></i> Centered 360° Turntable & BGMI FPP Walkthrough</li>
+            <li><i class="fa-solid fa-check"></i> Centered 360° Turntable &amp; BGMI FPP Walkthrough</li>
           </ul>
           <button type="button" class="hub-btn">Launch Real-World Studio <i class="fa-solid fa-arrow-right"></i></button>
         </div>
 
-        <!-- PIPELINE 2: CIVIL CONSEQUENCE -->
+        <!-- PIPELINE 2: DRONE-BASED LAND SURVEYING & 3D RECONSTRUCTION -->
+        <div class="hub-card drone-hub-card" id="btn-mode-drone">
+          <div class="card-tag drone-tag">Pipeline 2 • New</div>
+          <div class="card-icon drone-icon"><i class="fa-solid fa-helicopter"></i></div>
+          <h3>Drone-Based Land Surveying</h3>
+          <p>Select land on OpenStreetMap, draw plot boundaries, fly a simulated 3D drone survey with live telemetry &amp; gimbal preview, reconstruct 3D terrain, generate houses on surveyed land, and monitor construction.</p>
+          <ul class="feature-bullets">
+            <li><i class="fa-solid fa-check"></i> Realistic 3D Drone Control Dashboard &amp; Flight Path</li>
+            <li><i class="fa-solid fa-check"></i> Polygon Boundary Drawing, Aerial Upload &amp; 3D Terrain</li>
+            <li><i class="fa-solid fa-check"></i> Generate 3D House Directly on Surveyed Land</li>
+            <li><i class="fa-solid fa-check"></i> Planned vs. Actual Construction Progress Monitor</li>
+          </ul>
+          <button type="button" class="hub-btn drone-hub-btn">Launch Drone Survey <i class="fa-solid fa-arrow-right"></i></button>
+        </div>
+
+        <!-- PIPELINE 3: EMPLOYEE & COMPANY DIRECTORY (RIGHT BEFORE CIVIL CONSEQUENCE) -->
+        <div class="hub-card emp-hub-card" id="btn-mode-employees">
+          <div class="card-tag emp-tag">Pipeline 3 • Experts</div>
+          <div class="card-icon emp-icon"><i class="fa-solid fa-users-gear"></i></div>
+          <h3>Employee &amp; Company Directory</h3>
+          <p>Browse verified civil engineers, 3D residential architects, electrical/plumbing leads, and interior/pooja designers. Approach any expert and send your project request directly to their company or group.</p>
+          <ul class="feature-bullets">
+            <li><i class="fa-solid fa-check"></i> Demo Engineers, Architects &amp; Interior Specialists</li>
+            <li><i class="fa-solid fa-check"></i> Temporary Contact Details, Experience &amp; Specialties</li>
+            <li><i class="fa-solid fa-check"></i> Direct Approach Form to Respective Group / Company</li>
+            <li><i class="fa-solid fa-check"></i> Live Sent Requests History Tracker</li>
+          </ul>
+          <button type="button" class="hub-btn emp-hub-btn">Connect with Experts <i class="fa-solid fa-arrow-right"></i></button>
+        </div>
+
+        <!-- PIPELINE 4: CIVIL CONSEQUENCE -->
         <div class="hub-card civil-card" id="btn-mode-civil">
-          <div class="card-tag civil-tag">Pipeline 2</div>
+          <div class="card-tag civil-tag">Pipeline 4</div>
           <div class="card-icon civil-icon"><i class="fa-solid fa-trowel-bricks"></i></div>
           <h3>Civil consequence</h3>
           <p>Access the complete 250-item Indian Civil Materials Database. Includes Cement, TMT Steel, Sand, Aggregates, Bricks/Blocks, RMC, Tiles, Granite/Marble, Waterproofing, Paints, and Plumbing with realistic product visuals, IS standards, and live BOQ estimation.</p>
@@ -246,21 +312,21 @@
             <li><i class="fa-solid fa-check"></i> 250 Items (UltraTech, Tata Tiscon, Kajaria, Asian Paints)</li>
             <li><i class="fa-solid fa-check"></i> Product-Specific Vector Illustrations</li>
             <li><i class="fa-solid fa-check"></i> Live Bill of Quantities (BOQ) Structural Cost Calculator</li>
-            <li><i class="fa-solid fa-check"></i> Bengaluru 2026 Market Rate Bands & IS Compliance</li>
+            <li><i class="fa-solid fa-check"></i> Bengaluru 2026 Market Rate Bands &amp; IS Compliance</li>
           </ul>
           <button type="button" class="hub-btn civil-btn">Open Civil Database <i class="fa-solid fa-arrow-right"></i></button>
         </div>
 
-        <!-- PIPELINE 3: ELECTRICAL CONSEQUENCE -->
+        <!-- PIPELINE 5: ELECTRICAL CONSEQUENCE -->
         <div class="hub-card electrical-card" id="btn-mode-electrical">
-          <div class="card-tag electrical-tag">Pipeline 3</div>
+          <div class="card-tag electrical-tag">Pipeline 5</div>
           <div class="card-icon electrical-icon"><i class="fa-solid fa-bolt-lightning"></i></div>
           <h3>Information regarding electrical applicance</h3>
           <p>Browse the verified 100-item electrical catalog featuring market leaders (Havells India Limited, Legrand India, Schneider Electric, Daikin, Bosch, Polycab). Inspect accurate visuals, calculate connected kW load, and filter room-wise.</p>
           <ul class="feature-bullets">
             <li><i class="fa-solid fa-check"></i> 100 Components with Corporate Company Names</li>
             <li><i class="fa-solid fa-check"></i> Dedicated Vector Product Renderings</li>
-            <li><i class="fa-solid fa-check"></i> Real-Time Connected Load (kW) & Cost Estimator (₹)</li>
+            <li><i class="fa-solid fa-check"></i> Real-Time Connected Load (kW) &amp; Cost Estimator (₹)</li>
             <li><i class="fa-solid fa-check"></i> Room Allocations (Living, Bed, Kitchen, Bath, Study)</li>
           </ul>
           <button type="button" class="hub-btn electrical-btn">Open Electrical Database <i class="fa-solid fa-arrow-right"></i></button>
@@ -268,55 +334,9 @@
       </div>
     </div>
   </div>
-<!-- Employee & Company Directory Section -->
-<section id="employee-directory-section" class="emp-section">
-  <div class="emp-header">
-    <div>
-      <h2>Connect with Verified Experts & Companies</h2>
-      <p>Approach an engineer, architect, or designer and send your building request directly to their company or group.</p>
-    </div>
-    <span class="emp-badge">Demo Directory</span>
-  </div>
 
-  <!-- Employee Cards will load here automatically -->
-  <div id="employee-grid" class="emp-grid"></div>
-
-  <!-- Tracks requests sent by the user -->
-  <div id="sent-requests-box" class="sent-requests-box emp-hidden">
-    <h3>Your Sent Requests</h3>
-    <div id="sent-requests-list"></div>
-  </div>
-</section>
-
-<!-- Approach / Send Request Modal -->
-<div id="emp-request-modal" class="emp-modal-overlay emp-hidden">
-  <div class="emp-modal-card">
-    <div class="emp-modal-header">
-      <h3 id="emp-modal-title">Send Request</h3>
-      <button id="emp-modal-close" type="button">&times;</button>
-    </div>
-
-    <div id="emp-target-info" class="emp-target-banner"></div>
-
-    <form id="emp-request-form">
-      <label>Your Name</label>
-      <input id="req-user-name" type="text" placeholder="Enter your full name" required />
-
-      <label>Your Phone or Email</label>
-      <input id="req-user-contact" type="text" placeholder="e.g., +91 98765 43210 or name@email.com" required />
-
-      <label>Project Requirement / Message</label>
-      <textarea id="req-user-message" rows="3" placeholder="e.g., Need 2-floor residential plan with first-floor pooja room and cost estimate..." required></textarea>
-
-      <div class="emp-modal-actions">
-        <button id="emp-modal-cancel" type="button" class="emp-btn-secondary">Cancel</button>
-        <button type="submit" class="emp-btn-primary">Send Request to Group</button>
-      </div>
-    </form>
-  </div>
-</div>
   <!-- ======================================================================
-       VIEW 3: MAIN 3D WORKSPACE
+       VIEW 3: MAIN 3D WORKSPACE (WITH AI VOICE & TYPING ARCHITECT)
        ====================================================================== -->
   <div id="workspace-view" class="view-hidden">
     <canvas id="webgl-canvas"></canvas>
@@ -349,7 +369,7 @@
           <i class="fa-solid fa-street-view"></i> Ground View
         </button>
         <button type="button" id="btn-confirm-site" class="action-btn-green">
-          <i class="fa-solid fa-draw-polygon"></i> Lock Plot & Enter Specifications
+          <i class="fa-solid fa-draw-polygon"></i> Lock Plot &amp; Enter Specifications
         </button>
       </div>
 
@@ -366,14 +386,13 @@
       <div class="form-modal-card" style="max-width: 860px;">
         <div class="modal-header">
           <div>
-            <h2><i class="fa-solid fa-street-view"></i> Google Street View & Ground Perspective Simulator</h2>
+            <h2><i class="fa-solid fa-street-view"></i> Google Street View &amp; Ground Perspective Simulator</h2>
             <p id="ground-modal-location-label">Ground-level eye view at selected site parcel</p>
           </div>
           <button type="button" id="btn-close-ground-modal" class="modal-close">&times;</button>
         </div>
 
         <div class="detail-modal-body" style="padding: 0; position: relative; height: 440px; background: #0b1325; overflow: hidden;">
-          <!-- Interactive Ground Panorama Container -->
           <div id="ground-panorama-container" style="width: 100%; height: 100%; position: relative;">
             <iframe id="google-streetview-iframe" src="" style="width: 100%; height: 100%; border: none;"></iframe>
           </div>
@@ -420,9 +439,32 @@
       </button>
 
       <button type="button" class="secondary-btn" id="btn-open-form"><i class="fa-solid fa-sliders"></i> Edit Specs</button>
+      <button type="button" class="secondary-btn" id="btn-switch-to-drone-from-ws"><i class="fa-solid fa-helicopter"></i> Drone Survey</button>
+      <button type="button" class="secondary-btn" id="btn-switch-to-emp-from-ws"><i class="fa-solid fa-users-gear"></i> Employees</button>
       <button type="button" class="secondary-btn" id="btn-switch-to-civil"><i class="fa-solid fa-trowel-bricks"></i> Civil Consequence</button>
       <button type="button" class="secondary-btn" id="btn-switch-to-electrical"><i class="fa-solid fa-bolt"></i> Electrical Hub</button>
       <button type="button" class="secondary-btn" id="btn-back-hub"><i class="fa-solid fa-house"></i> Hub</button>
+    </div>
+
+    <!-- AI VOICE & TYPING ARCHITECT ASSISTANT (SEPARATE SPEAK & TYPE BUTTONS) -->
+    <div id="ai-architect-panel">
+      <div class="ai-header">
+        <span>AI House Architect</span>
+        <button id="ai-cutaway-btn" type="button">See Inside Rooms</button>
+      </div>
+
+      <div id="ai-chat-log"></div>
+      <div id="ai-status">Ready</div>
+
+      <div class="ai-action-buttons">
+        <button id="ai-mic-btn" type="button" title="Speak your house design">🎤 Speak</button>
+        <button id="ai-toggle-type-btn" type="button" title="Open typing box">⌨️ Type</button>
+      </div>
+
+      <div id="ai-typing-section" class="ai-hidden">
+        <input id="ai-prompt-input" type="text" placeholder="e.g., First floor temple, hall &amp; kitchen..." />
+        <button id="ai-send-btn" type="button">Build</button>
+      </div>
     </div>
 
     <!-- 360° CAMERA & VIEW HUD -->
@@ -452,7 +494,7 @@
       <div class="form-modal-card">
         <div class="modal-header">
           <div>
-            <h2><i class="fa-solid fa-compass-drafting"></i> House Planning & Architectural Specifications</h2>
+            <h2><i class="fa-solid fa-compass-drafting"></i> House Planning &amp; Architectural Specifications</h2>
             <p>Enter your design specifications. The 3D house will construct automatically upon submission.</p>
           </div>
           <button type="button" id="btn-close-form" class="modal-close">&times;</button>
@@ -507,15 +549,15 @@
             <div class="field">
               <label>Architectural Elevation Style</label>
               <select id="cfg-style">
-                <option value="0" selected>Model #1: Dark Granite Portal & Teak Louvers (Duplex)</option>
-                <option value="1">Model #2: Modern Duplex with L-Frame & Wood Accent Bay</option>
+                <option value="0" selected>Model #1: Dark Granite Portal &amp; Teak Louvers (Duplex)</option>
+                <option value="1">Model #2: Modern Duplex with L-Frame &amp; Wood Accent Bay</option>
                 <option value="2">Model #3: Double-Cantilever Pure White Luxury Villa</option>
                 <option value="3">Model #4: Modern Tropical Flat-Pitch Residence with Stone Columns</option>
                 <option value="4">Model #5: Minimalist Cubic Duplex with Floating Balconies</option>
                 <option value="5">Model #6: Asymmetric Luxury Duplex with Glass Curtain Wall</option>
                 <option value="6">Model #7: Stepped Multi-Tier Terrace Villa with Pergola</option>
                 <option value="7">Model #8: Modern Zen Cedar-Slat Duplex Residence</option>
-                <option value="8">Model #9: Urban Contemporary Villa with Steel Canopy & Loft Glazing</option>
+                <option value="8">Model #9: Urban Contemporary Villa with Steel Canopy &amp; Loft Glazing</option>
                 <option value="9">Model #10: Curved-Corner Panoramic Luxury Estate</option>
               </select>
             </div>
@@ -523,11 +565,351 @@
 
           <div class="modal-footer-action">
             <button type="submit" class="submit-generate-btn">
-              <i class="fa-solid fa-wand-magic-sparkles"></i> Construct & Generate 3D House
+              <i class="fa-solid fa-wand-magic-sparkles"></i> Construct &amp; Generate 3D House
             </button>
           </div>
         </form>
       </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       VIEW 3B: DRONE-BASED LAND SURVEYING & 3D RECONSTRUCTION STUDIO
+       ====================================================================== -->
+  <div id="drone-view" class="view-hidden subview-shell">
+    <div class="subview-navbar">
+      <div class="brand"><i class="fa-solid fa-helicopter" style="color:#38bdf8;"></i> BuildSphere <span>Drone Survey</span></div>
+      <div class="subview-nav-actions">
+        <button type="button" class="secondary-btn" id="btn-drone-to-realworld"><i class="fa-solid fa-cube"></i> 3D Studio</button>
+        <button type="button" class="secondary-btn" id="btn-drone-to-emp"><i class="fa-solid fa-users-gear"></i> Employees</button>
+        <button type="button" class="secondary-btn" id="btn-drone-to-civil"><i class="fa-solid fa-trowel-bricks"></i> Civil Consequence</button>
+        <button type="button" class="secondary-btn" id="btn-drone-to-elec"><i class="fa-solid fa-bolt"></i> Electrical Hub</button>
+        <button type="button" class="secondary-btn" id="btn-back-hub-from-drone"><i class="fa-solid fa-house"></i> Hub</button>
+      </div>
+    </div>
+
+    <section id="drone-survey-module" class="ds-wrapper">
+      <div class="ds-topbar">
+        <div>
+          <span class="ds-eyebrow">BUILDSPHERE3D GEOSPATIAL SUITE</span>
+          <h2>Drone-Assisted Land Surveying &amp; 3D Development</h2>
+        </div>
+        <div class="ds-badges">
+          <span id="ds-status-pill" class="ds-pill ds-pill-idle">SIMULATED DRONE • STANDBY</span>
+          <span class="ds-pill ds-pill-info">OSM + Three.js Engine</span>
+        </div>
+      </div>
+
+      <div class="ds-stepper">
+        <button type="button" class="ds-step active" data-ds-tab="survey">1. Select Land &amp; Drone Survey</button>
+        <button type="button" class="ds-step" data-ds-tab="house">2. 3D Reconstruction &amp; House</button>
+        <button type="button" class="ds-step" data-ds-tab="monitor">3. Construction Monitoring</button>
+      </div>
+
+      <div class="ds-workspace">
+        <div class="ds-left-col">
+          <!-- TAB 1: LAND SELECTION & DRONE SURVEY -->
+          <div id="ds-panel-survey" class="ds-card ds-tab-panel active">
+            <div class="ds-card-head">
+              <h3>Plot Location &amp; Boundary</h3>
+              <span class="ds-sim-tag">Simulated Survey Metrics</span>
+            </div>
+
+            <div class="ds-row">
+              <input id="ds-search-input" type="text" placeholder="Search city or area (e.g., Kalaburagi, Bengaluru)..." />
+              <button id="ds-search-btn" type="button" class="ds-btn ds-btn-blue">Locate</button>
+            </div>
+
+            <div id="ds-leaflet-map" class="ds-map-box"></div>
+            <div class="ds-row ds-map-actions">
+              <button id="ds-draw-poly-btn" type="button" class="ds-btn ds-btn-ghost">Draw Boundary Polygon</button>
+              <button id="ds-clear-poly-btn" type="button" class="ds-btn ds-btn-ghost">Clear Polygon</button>
+            </div>
+
+            <div class="ds-subhead">Land Dimensions (Feet)</div>
+            <div class="ds-presets">
+              <button type="button" class="ds-chip" data-w="30" data-d="40">30 × 40 ft</button>
+              <button type="button" class="ds-chip" data-w="40" data-d="60">40 × 60 ft</button>
+              <button type="button" class="ds-chip" data-w="50" data-d="80">50 × 80 ft</button>
+            </div>
+            <div class="ds-row">
+              <input id="ds-width-ft" type="number" min="15" max="300" value="40" placeholder="Width (ft)" />
+              <span class="ds-x">×</span>
+              <input id="ds-depth-ft" type="number" min="15" max="300" value="60" placeholder="Depth (ft)" />
+              <button id="ds-apply-dims-btn" type="button" class="ds-btn ds-btn-blue">Apply Plot</button>
+            </div>
+
+            <div class="ds-subhead">Drone Mission Control (Simulated Flight)</div>
+            <div class="ds-btn-grid">
+              <button id="ds-start-survey-btn" type="button" class="ds-btn ds-btn-primary">▶ Start Survey</button>
+              <button id="ds-stop-survey-btn" type="button" class="ds-btn ds-btn-danger" disabled>■ Stop Survey</button>
+              <button id="ds-capture-img-btn" type="button" class="ds-btn ds-btn-blue">📷 Take Aerial Image</button>
+              <label class="ds-btn ds-btn-ghost ds-upload-label">
+                ⬆ Upload Aerial Photos
+                <input id="ds-upload-images" type="file" accept="image/*" multiple hidden />
+              </label>
+            </div>
+
+            <div class="ds-progress-wrap">
+              <div class="ds-progress-meta">
+                <span>Survey Grid Progress</span>
+                <span id="ds-progress-text">0% (Ready)</span>
+              </div>
+              <div class="ds-progress-track">
+                <div id="ds-progress-bar" class="ds-progress-fill"></div>
+              </div>
+            </div>
+
+            <div class="ds-metrics-grid">
+              <div class="ds-metric">
+                <span>Plot Area</span>
+                <strong id="ds-area-sqft">2,400 sq.ft</strong>
+                <small id="ds-area-sqm">223.0 sq.m</small>
+              </div>
+              <div class="ds-metric">
+                <span>Est. Elevation*</span>
+                <strong id="ds-elev">458.2 m</strong>
+                <small>Simulated DEM</small>
+              </div>
+              <div class="ds-metric">
+                <span>Est. Slope*</span>
+                <strong id="ds-slope">1.8° (Flat)</strong>
+                <small>Simulated Grade</small>
+              </div>
+              <div class="ds-metric">
+                <span>Perimeter</span>
+                <strong id="ds-perimeter">200 ft</strong>
+                <small id="ds-surroundings">Urban Plot</small>
+              </div>
+            </div>
+
+            <div class="ds-subhead">Aerial Captures &amp; Uploaded Drone Imagery (<span id="ds-img-count">0</span>)</div>
+            <div id="ds-aerial-gallery" class="ds-gallery">
+              <div class="ds-empty-note">Capture simulated aerial shots or upload real drone photos to map onto 3D terrain.</div>
+            </div>
+          </div>
+
+          <!-- TAB 2: 3D RECONSTRUCTION & HOUSE GENERATION -->
+          <div id="ds-panel-house" class="ds-card ds-tab-panel">
+            <div class="ds-card-head">
+              <h3>3D Terrain &amp; House Development</h3>
+              <span class="ds-sim-tag">Photogrammetry Workflow</span>
+            </div>
+
+            <div class="ds-btn-grid">
+              <button id="ds-reconstruct-btn" type="button" class="ds-btn ds-btn-blue">🏔 Reconstruct 3D Terrain</button>
+              <button id="ds-toggle-heatmap-btn" type="button" class="ds-btn ds-btn-ghost">Toggle Elevation Slope Map</button>
+            </div>
+
+            <div class="ds-plot-transfer-banner">
+              Surveyed Plot Linked: <strong id="ds-linked-plot">40 × 60 ft (2,400 sq.ft)</strong>
+            </div>
+
+            <div class="ds-subhead">House Specifications</div>
+            <div class="ds-form-grid">
+              <label>Floors
+                <select id="ds-house-floors">
+                  <option value="1">1 Floor (G)</option>
+                  <option value="2" selected>2 Floors (G+1)</option>
+                  <option value="3">3 Floors (G+2)</option>
+                </select>
+              </label>
+              <label>Bedrooms
+                <input id="ds-house-beds" type="number" min="1" max="6" value="3" />
+              </label>
+              <label>Bathrooms
+                <input id="ds-house-baths" type="number" min="1" max="5" value="2" />
+              </label>
+              <label>Kitchen
+                <select id="ds-house-kitchen">
+                  <option value="1" selected>Modular Kitchen (1)</option>
+                  <option value="2">Dual Kitchen (2)</option>
+                </select>
+              </label>
+              <label>Living Hall
+                <select id="ds-house-hall">
+                  <option value="1" selected>Main Living Hall</option>
+                  <option value="2">Hall + Family Lounge</option>
+                </select>
+              </label>
+              <label>Study / Pooja Room
+                <select id="ds-house-study">
+                  <option value="1" selected>Included</option>
+                  <option value="0">None</option>
+                </select>
+              </label>
+              <label>Parking
+                <select id="ds-house-parking">
+                  <option value="1" selected>Covered Car Parking</option>
+                  <option value="0">Open Front Yard</option>
+                </select>
+              </label>
+              <label>Exterior Theme
+                <select id="ds-house-style">
+                  <option value="modern" selected>Modern Concrete &amp; Glass</option>
+                  <option value="warm">Warm Cream &amp; Wood</option>
+                  <option value="slate">Dark Architectural Slate</option>
+                </select>
+              </label>
+            </div>
+
+            <button id="ds-generate-house-btn" type="button" class="ds-btn ds-btn-primary ds-full-btn">
+              🏠 Generate 3D House on Surveyed Land
+            </button>
+
+            <div id="ds-cost-summary" class="ds-cost-box">
+              <div class="ds-subhead">Estimated Construction Cost (Indicative)</div>
+              <div id="ds-cost-lines" class="ds-cost-lines">
+                Generate a 3D house to calculate civil, electrical, and plumbing estimates.
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 3: CONSTRUCTION PROGRESS MONITORING -->
+          <div id="ds-panel-monitor" class="ds-card ds-tab-panel">
+            <div class="ds-card-head">
+              <h3>Construction Progress Monitoring</h3>
+              <span class="ds-sim-tag">Planned vs Actual</span>
+            </div>
+
+            <label class="ds-field-label">Current Site Stage (Simulated or Site-Verified)
+              <select id="ds-stage-select">
+                <option value="foundation">Stage 1: Foundation &amp; Plinth (25%)</option>
+                <option value="ground" selected>Stage 2: Ground Floor Structure (50%)</option>
+                <option value="first">Stage 3: First Floor &amp; Roof Slab (75%)</option>
+                <option value="completed">Stage 4: Completed House &amp; Finishing (100%)</option>
+              </select>
+            </label>
+
+            <div class="ds-row">
+              <label class="ds-field-label" style="flex:1;">Planned Target (%)
+                <input id="ds-planned-pct" type="number" min="0" max="100" value="65" />
+              </label>
+              <label class="ds-field-label" style="flex:1;">Actual Surveyed (%)
+                <input id="ds-actual-pct" type="number" min="0" max="100" value="50" />
+              </label>
+            </div>
+
+            <div class="ds-btn-grid">
+              <button id="ds-apply-monitor-btn" type="button" class="ds-btn ds-btn-primary">Compare Planned vs Actual</button>
+              <button id="ds-toggle-ghost-btn" type="button" class="ds-btn ds-btn-ghost">Toggle 3D Planned Ghost</button>
+              <button id="ds-capture-monitor-btn" type="button" class="ds-btn ds-btn-blue">📷 Capture Progress Shot</button>
+              <label class="ds-btn ds-btn-ghost ds-upload-label">
+                ⬆ Upload Site Photo
+                <input id="ds-monitor-upload" type="file" accept="image/*" hidden />
+              </label>
+            </div>
+
+            <div class="ds-progress-wrap">
+              <div class="ds-progress-meta"><span>Planned Schedule</span><strong id="ds-lbl-planned">65%</strong></div>
+              <div class="ds-progress-track"><div id="ds-bar-planned" class="ds-progress-fill ds-fill-blue" style="width:65%"></div></div>
+            </div>
+            <div class="ds-progress-wrap">
+              <div class="ds-progress-meta"><span>Actual Construction (Simulated)</span><strong id="ds-lbl-actual">50%</strong></div>
+              <div class="ds-progress-track"><div id="ds-bar-actual" class="ds-progress-fill ds-fill-green" style="width:50%"></div></div>
+            </div>
+
+            <div id="ds-monitor-diff" class="ds-diff-box">
+              Select a stage and click <strong>Compare Planned vs Actual</strong> to highlight deviations between the planned 3D wireframe and current construction.
+            </div>
+
+            <div id="ds-monitor-gallery" class="ds-gallery"></div>
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN: LIVE 3D VIEWPORT + TELEMETRY + CAMERA PREVIEW -->
+        <div class="ds-right-col">
+          <div class="ds-telemetry-bar">
+            <div class="ds-tel-item"><span>ALTITUDE (SIM)</span><strong id="ds-alt">0.0 m</strong></div>
+            <div class="ds-tel-item"><span>SPEED (SIM)</span><strong id="ds-spd">0.0 m/s</strong></div>
+            <div class="ds-tel-item"><span>BATTERY (SIM)</span><strong id="ds-bat">100%</strong></div>
+            <div class="ds-tel-item"><span>GPS COORDS</span><strong id="ds-gps">17.3297, 76.8343</strong></div>
+          </div>
+
+          <div class="ds-viewport-wrap">
+            <div id="ds-3d-container" class="ds-3d-canvas"></div>
+
+            <div class="ds-cam-pip">
+              <div class="ds-cam-pip-head">
+                <span class="ds-rec-dot"></span> DRONE GIMBAL CAM (SIM)
+              </div>
+              <canvas id="ds-drone-cam-canvas" width="220" height="125"></canvas>
+              <div class="ds-cam-crosshair">+</div>
+            </div>
+
+            <div class="ds-cam-toolbar">
+              <button id="ds-cam-aerial" type="button" class="ds-cam-btn active">Aerial View</button>
+              <button id="ds-cam-ground" type="button" class="ds-cam-btn">Ground Level</button>
+              <button id="ds-cam-interior" type="button" class="ds-cam-btn">Interior Cutaway</button>
+              <button id="ds-cam-360" type="button" class="ds-cam-btn">360° Orbit</button>
+            </div>
+          </div>
+
+          <div class="ds-footnote">
+            Drag to rotate • Scroll to zoom • Right-click to pan • All drone telemetry &amp; terrain elevations are simulated unless connected to a local OpenDroneMap photogrammetry backend.
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ======================================================================
+       VIEW 3C: EMPLOYEE & COMPANY DIRECTORY (RIGHT BEFORE CIVIL CONSEQUENCE)
+       ====================================================================== -->
+  <div id="employee-view" class="view-hidden subview-shell">
+    <div class="subview-navbar">
+      <div class="brand"><i class="fa-solid fa-users-gear" style="color:#34d399;"></i> BuildSphere <span>Verified Experts</span></div>
+      <div class="subview-nav-actions">
+        <button type="button" class="secondary-btn" id="btn-emp-to-drone"><i class="fa-solid fa-helicopter"></i> Drone Survey</button>
+        <button type="button" class="secondary-btn" id="btn-emp-to-civil"><i class="fa-solid fa-trowel-bricks"></i> Civil Consequence</button>
+        <button type="button" class="secondary-btn" id="btn-emp-to-elec"><i class="fa-solid fa-bolt"></i> Electrical Hub</button>
+        <button type="button" class="secondary-btn" id="btn-back-hub-from-emp"><i class="fa-solid fa-house"></i> Hub</button>
+      </div>
+    </div>
+
+    <section id="employee-directory-section" class="emp-section">
+      <div class="emp-header">
+        <div>
+          <h2>Connect with Verified Experts &amp; Companies</h2>
+          <p>Approach an engineer, architect, or designer and send your building request directly to their company or group.</p>
+        </div>
+        <span class="emp-badge">Demo Directory</span>
+      </div>
+
+      <div id="employee-grid" class="emp-grid"></div>
+
+      <div id="sent-requests-box" class="sent-requests-box emp-hidden">
+        <h3>Your Sent Requests</h3>
+        <div id="sent-requests-list"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- MODAL: APPROACH EMPLOYEE & SEND REQUEST TO COMPANY -->
+  <div id="emp-request-modal" class="emp-modal-overlay emp-hidden">
+    <div class="emp-modal-card">
+      <div class="emp-modal-header">
+        <h3 id="emp-modal-title">Send Request</h3>
+        <button id="emp-modal-close" type="button">&times;</button>
+      </div>
+
+      <div id="emp-target-info" class="emp-target-banner"></div>
+
+      <form id="emp-request-form">
+        <label>Your Name</label>
+        <input id="req-user-name" type="text" placeholder="Enter your full name" required />
+
+        <label>Your Phone or Email</label>
+        <input id="req-user-contact" type="text" placeholder="e.g., +91 98765 43210 or name@email.com" required />
+
+        <label>Project Requirement / Message</label>
+        <textarea id="req-user-message" rows="3" placeholder="e.g., Need 2-floor residential plan with first-floor pooja room and cost estimate..." required></textarea>
+
+        <div class="emp-modal-actions">
+          <button id="emp-modal-cancel" type="button" class="emp-btn-secondary">Cancel</button>
+          <button type="submit" class="emp-btn-primary">Send Request to Group</button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -539,7 +921,7 @@
       <div class="civil-brand">
         <i class="fa-solid fa-trowel-bricks"></i>
         <div>
-          <h3>BuildSphere3D: Civil Materials Database & BOQ Engine</h3>
+          <h3>BuildSphere3D: Civil Materials Database &amp; BOQ Engine</h3>
           <span>250 Items • 11 Standard Categories • Bengaluru 2026 Reference Pricing</span>
         </div>
       </div>
@@ -551,6 +933,7 @@
       </div>
 
       <div class="civil-nav-buttons">
+        <button type="button" class="secondary-btn" id="btn-switch-to-emp-from-civil"><i class="fa-solid fa-users-gear"></i> Employees</button>
         <button type="button" class="secondary-btn" id="btn-switch-to-elec-from-civil"><i class="fa-solid fa-bolt"></i> Electrical Hub</button>
         <button type="button" class="secondary-btn" id="btn-open-blueprint-gallery-from-civil"><i class="fa-solid fa-images"></i> House Blueprints</button>
         <button type="button" class="secondary-btn" id="btn-back-hub-from-civil"><i class="fa-solid fa-house"></i> Hub</button>
@@ -567,7 +950,7 @@
         <div class="filter-group-header">FILTER BY PROMINENT BRAND</div>
         <select id="civil-brand-filter" class="brand-select-dropdown">
           <option value="all">All Manufacturers / Brands</option>
-          <option value="UltraTech">UltraTech Cement & Blocks</option>
+          <option value="UltraTech">UltraTech Cement &amp; Blocks</option>
           <option value="ACC">ACC Limited / Ready Mix</option>
           <option value="Ambuja">Ambuja Cements</option>
           <option value="Tata Tiscon">Tata Tiscon TMT Steel</option>
@@ -579,7 +962,7 @@
           <option value="Dr. Fixit">Dr. Fixit / Pidilite (Waterproofing)</option>
           <option value="Asian Paints">Asian Paints Limited</option>
           <option value="Astral">Astral Pipes (Plumbing)</option>
-          <option value="Local Stone Supplier">Granite & Marble Suppliers</option>
+          <option value="Local Stone Supplier">Granite &amp; Marble Suppliers</option>
         </select>
 
         <div class="filter-group-header" style="margin-top: 18px;">CATEGORIES (1–250)</div>
@@ -605,7 +988,7 @@
             <span class="count-tag">18</span>
           </button>
           <button type="button" class="civil-cat-btn" data-category="Bricks & Blocks">
-            <span><i class="fa-solid fa-cubes"></i> 5. Bricks & Blocks (AAC, Clay)</span>
+            <span><i class="fa-solid fa-cubes"></i> 5. Bricks &amp; Blocks (AAC, Clay)</span>
             <span class="count-tag">48</span>
           </button>
           <button type="button" class="civil-cat-btn" data-category="Concrete / RMC">
@@ -613,11 +996,11 @@
             <span class="count-tag">18</span>
           </button>
           <button type="button" class="civil-cat-btn" data-category="Tiles">
-            <span><i class="fa-solid fa-border-all"></i> 7. Tiles & Flooring (Vitrified)</span>
+            <span><i class="fa-solid fa-border-all"></i> 7. Tiles &amp; Flooring (Vitrified)</span>
             <span class="count-tag">24</span>
           </button>
           <button type="button" class="civil-cat-btn" data-category="Granite & Marble">
-            <span><i class="fa-solid fa-square"></i> 8. Granite & Marble (Natural Stone)</span>
+            <span><i class="fa-solid fa-square"></i> 8. Granite &amp; Marble (Natural Stone)</span>
             <span class="count-tag">18</span>
           </button>
           <button type="button" class="civil-cat-btn" data-category="Waterproofing">
@@ -625,11 +1008,11 @@
             <span class="count-tag">15</span>
           </button>
           <button type="button" class="civil-cat-btn" data-category="Paints">
-            <span><i class="fa-solid fa-paint-roller"></i> 10. Paints (Emulsions & Primers)</span>
+            <span><i class="fa-solid fa-paint-roller"></i> 10. Paints (Emulsions &amp; Primers)</span>
             <span class="count-tag">24</span>
           </button>
           <button type="button" class="civil-cat-btn" data-category="Plumbing">
-            <span><i class="fa-solid fa-faucet-drip"></i> 11. Plumbing (CPVC & UPVC)</span>
+            <span><i class="fa-solid fa-faucet-drip"></i> 11. Plumbing (CPVC &amp; UPVC)</span>
             <span class="count-tag">24</span>
           </button>
         </div>
@@ -637,8 +1020,8 @@
         <div class="filter-group-header" style="margin-top: 20px;">STRUCTURAL PACKAGES</div>
         <div class="room-presets-list">
           <button type="button" class="civil-preset-btn" data-preset="rcc"><i class="fa-solid fa-building-columns"></i> Structural RCC Framework</button>
-          <button type="button" class="civil-preset-btn" data-preset="masonry"><i class="fa-solid fa-cubes-stacked"></i> Masonry & AAC Wall Envelope</button>
-          <button type="button" class="civil-preset-btn" data-preset="finishing"><i class="fa-solid fa-brush"></i> Flooring & Facade Finishes</button>
+          <button type="button" class="civil-preset-btn" data-preset="masonry"><i class="fa-solid fa-cubes-stacked"></i> Masonry &amp; AAC Wall Envelope</button>
+          <button type="button" class="civil-preset-btn" data-preset="finishing"><i class="fa-solid fa-brush"></i> Flooring &amp; Facade Finishes</button>
           <button type="button" class="civil-preset-btn" data-preset="waterproofing"><i class="fa-solid fa-umbrella"></i> Complete Waterproofing Pack</button>
         </div>
       </aside>
@@ -658,15 +1041,15 @@
   </div>
 
   <!-- ======================================================================
-       VIEW 5: ELECTRICAL APPLIANCES DATABASE (PIPELINE 3)
+       VIEW 5: ELECTRICAL APPLIANCES DATABASE (PIPELINE 5)
        ====================================================================== -->
   <div id="electrical-view" class="view-hidden">
     <div class="elec-navbar">
       <div class="elec-brand">
         <i class="fa-solid fa-bolt-lightning"></i>
         <div>
-          <h3>BuildSphere3D: Electrical Appliances & Components Database</h3>
-          <span>100 Items • Verified Corporate Manufacturers • BIS IS 1293 & BEE Compliant</span>
+          <h3>BuildSphere3D: Electrical Appliances &amp; Components Database</h3>
+          <span>100 Items • Verified Corporate Manufacturers • BIS IS 1293 &amp; BEE Compliant</span>
         </div>
       </div>
 
@@ -719,15 +1102,15 @@
             <span class="count-tag">100</span>
           </button>
           <button type="button" class="cat-filter-btn" data-category="switches">
-            <span><i class="fa-solid fa-toggle-on"></i> Switches, Sockets & Modules</span>
+            <span><i class="fa-solid fa-toggle-on"></i> Switches, Sockets &amp; Modules</span>
             <span class="count-tag">20</span>
           </button>
           <button type="button" class="cat-filter-btn" data-category="lighting">
-            <span><i class="fa-solid fa-lightbulb"></i> Lighting & Illumination</span>
+            <span><i class="fa-solid fa-lightbulb"></i> Lighting &amp; Illumination</span>
             <span class="count-tag">20</span>
           </button>
           <button type="button" class="cat-filter-btn" data-category="cooling">
-            <span><i class="fa-solid fa-fan"></i> Cooling & Climate Control</span>
+            <span><i class="fa-solid fa-fan"></i> Cooling &amp; Climate Control</span>
             <span class="count-tag">16</span>
           </button>
           <button type="button" class="cat-filter-btn" data-category="kitchen">
@@ -735,15 +1118,15 @@
             <span class="count-tag">19</span>
           </button>
           <button type="button" class="cat-filter-btn" data-category="bathroom">
-            <span><i class="fa-solid fa-bath"></i> Bathroom, Laundry & Water</span>
+            <span><i class="fa-solid fa-bath"></i> Bathroom, Laundry &amp; Water</span>
             <span class="count-tag">10</span>
           </button>
           <button type="button" class="cat-filter-btn" data-category="wiring">
-            <span><i class="fa-solid fa-shield-halved"></i> Wiring & Protection (DB/MCB)</span>
+            <span><i class="fa-solid fa-shield-halved"></i> Wiring &amp; Protection (DB/MCB)</span>
             <span class="count-tag">10</span>
           </button>
           <button type="button" class="cat-filter-btn" data-category="smarthome">
-            <span><i class="fa-solid fa-house-signal"></i> Smart Home & Security</span>
+            <span><i class="fa-solid fa-house-signal"></i> Smart Home &amp; Security</span>
             <span class="count-tag">5</span>
           </button>
         </div>
@@ -787,12 +1170,12 @@
         </div>
 
         <div class="detail-section">
-          <h4><i class="fa-solid fa-trowel-bricks"></i> Material & Engineering Specifications</h4>
+          <h4><i class="fa-solid fa-trowel-bricks"></i> Material &amp; Engineering Specifications</h4>
           <div class="specs-table-grid" id="modal-civil-specs-table"></div>
         </div>
 
         <div class="detail-section">
-          <h4><i class="fa-solid fa-tags"></i> Pricing & Standards Basis (Bengaluru 2026)</h4>
+          <h4><i class="fa-solid fa-tags"></i> Pricing &amp; Standards Basis (Bengaluru 2026)</h4>
           <div class="specs-table-grid" id="modal-civil-price-table"></div>
         </div>
 
@@ -888,7 +1271,7 @@
         </div>
 
         <div class="detail-section">
-          <h4><i class="fa-solid fa-bolt"></i> Electrical & Installation Requirements</h4>
+          <h4><i class="fa-solid fa-bolt"></i> Electrical &amp; Installation Requirements</h4>
           <div class="specs-table-grid" id="modal-elec-table"></div>
         </div>
 
@@ -905,7 +1288,7 @@
     <div class="gallery-modal-card">
       <div class="modal-header">
         <div>
-          <h2><i class="fa-solid fa-images"></i> Architectural References & Floor Plans</h2>
+          <h2><i class="fa-solid fa-images"></i> Architectural References &amp; Floor Plans</h2>
           <p>Visual standards for exterior elevation, portico layout, and room-wise distribution</p>
         </div>
         <button type="button" id="btn-close-gallery-modal" class="modal-close">&times;</button>
@@ -949,12 +1332,74 @@
     </div>
   </div>
 
-  <!-- Scripts -->
+  <!-- Core Libraries & Application Scripts -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+
+  <!-- Load AI Architect before app.js so initThreeEngine() initializes it cleanly -->
+  <script src="ai-architect.js"></script>
   <script src="app.js"></script>
+  <script src="employees.js"></script>
+  <script src="drone-survey.js"></script>
+
+  <!-- Navigation Bridge for Drone Survey & Employee Views -->
+  <script>
+    (function () {
+      const ALL_VIEWS = ["hub-view", "workspace-view", "drone-view", "employee-view", "civil-view", "electrical-view"];
+
+      function showOnlyView(viewId) {
+        ALL_VIEWS.forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.classList.toggle("view-hidden", id !== viewId);
+        });
+        window.scrollTo(0, 0);
+
+        if (viewId === "drone-view") {
+          setTimeout(() => {
+            window.dispatchEvent(new Event("resize"));
+            const surveyTab = document.querySelector('#drone-survey-module .ds-step[data-ds-tab="survey"]');
+            if (surveyTab) surveyTab.click();
+          }, 120);
+        }
+      }
+
+      function bindClick(id, handler) {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener("click", handler);
+      }
+
+      // Open Drone Survey & Employee Views
+      bindClick("btn-mode-drone", () => showOnlyView("drone-view"));
+      bindClick("btn-switch-to-drone-from-ws", () => showOnlyView("drone-view"));
+      bindClick("btn-emp-to-drone", () => showOnlyView("drone-view"));
+
+      bindClick("btn-mode-employees", () => showOnlyView("employee-view"));
+      bindClick("btn-switch-to-emp-from-ws", () => showOnlyView("employee-view"));
+      bindClick("btn-switch-to-emp-from-civil", () => showOnlyView("employee-view"));
+      bindClick("btn-drone-to-emp", () => showOnlyView("employee-view"));
+
+      // Back to Hub from new views
+      bindClick("btn-back-hub-from-drone", () => showOnlyView("hub-view"));
+      bindClick("btn-back-hub-from-emp", () => showOnlyView("hub-view"));
+
+      // Jump from Drone / Employee views into existing app.js pipelines
+      function jumpToExisting(hubButtonId) {
+        const droneEl = document.getElementById("drone-view");
+        const empEl = document.getElementById("employee-view");
+        if (droneEl) droneEl.classList.add("view-hidden");
+        if (empEl) empEl.classList.add("view-hidden");
+        const targetBtn = document.getElementById(hubButtonId);
+        if (targetBtn) targetBtn.click();
+      }
+
+      bindClick("btn-drone-to-realworld", () => jumpToExisting("btn-mode-realworld"));
+      bindClick("btn-drone-to-civil", () => jumpToExisting("btn-mode-civil"));
+      bindClick("btn-drone-to-elec", () => jumpToExisting("btn-mode-electrical"));
+      bindClick("btn-emp-to-civil", () => jumpToExisting("btn-mode-civil"));
+      bindClick("btn-emp-to-elec", () => jumpToExisting("btn-mode-electrical"));
+    })();
+  </script>
 </body>
 </html>
-<script src="employees.js"></script>

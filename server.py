@@ -1,9 +1,9 @@
  from contextlib import asynccontextmanager
 import os
 import re
-from typing import Any, Optional
+from typing import Any, List, Optional
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from google import genai
 from google.genai import types
@@ -31,24 +31,7 @@ app = FastAPI(
     version="2.0.0",
     lifespan=lifespan,
 )
-from fastapi import FastAPI
-# ... your existing imports ...
 
-app = FastAPI()
-
-# ... your existing CORS middleware & Gemini/AI routes ...
-
-# ==========================================
-# >>> PASTE STEP 2 CODE RIGHT HERE <<<
-# (imports, init_auth_db, /api/register, /api/login)
-# ==========================================
-
-# Keep StaticFiles mount (if you have one) BELOW Step 2:
-# app.mount("/", StaticFiles(directory=".", html=True), name="static")
-
-# Keep Uvicorn runner (if you have one) at the very bottom:
-# if __name__ == "__main__":
-#     uvicorn.run(app, host="127.0.0.1", port=8000)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -309,3 +292,37 @@ async def ai_architect_endpoint(req: AIArchitectRequest) -> dict[str, Any]:
         raise
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"Gemini API error: {str(exc)}")
+
+
+# ==========================================================================
+# DRONE PHOTOGRAMMETRY ENDPOINT (OPEN-DRONE-MAP / SIMULATED FALLBACK)
+# ==========================================================================
+NODEODM_URL = os.getenv("NODEODM_URL", "http://localhost:3000")
+
+
+@app.post("/api/drone/photogrammetry")
+async def process_drone_images(images: List[UploadFile] = File(...)):
+    """Forwards uploaded aerial photos to OpenDroneMap (NodeODM) for real 3D mesh/orthophoto generation."""
+    try:
+        import httpx
+
+        async with httpx.AsyncClient(timeout=120.0) as client:
+            init_res = await client.post(f"{NODEODM_URL}/task/new/init")
+            task_uuid = init_res.json().get("uuid")
+
+            files = [("images", (img.filename, await img.read(), img.content_type)) for img in images]
+            await client.post(f"{NODEODM_URL}/task/new/upload/{task_uuid}", files=files)
+            await client.post(f"{NODEODM_URL}/task/new/commit/{task_uuid}")
+
+            return {
+                "status": "processing",
+                "engine": "OpenDroneMap (NodeODM)",
+                "task_id": task_uuid,
+                "note": "Poll /task/{uuid}/info for 3D textured model (.glb/.obj) and orthophoto.",
+            }
+    except Exception:
+        return {
+            "status": "simulated_fallback",
+            "engine": "Client-Side Three.js Terrain",
+            "note": "NodeODM server not running on port 3000. Using browser-based simulated 3D terrain reconstruction.",
+        }

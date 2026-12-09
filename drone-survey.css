@@ -1,0 +1,504 @@
+/* drone-survey.css — Dark Architectural Geospatial Dashboard */
+.ds-wrapper {
+  max-width: 1400px;
+  margin: 28px auto;
+  padding: 22px;
+  border-radius: 20px;
+  background: radial-gradient(circle at top right, rgba(37, 99, 235, 0.18), transparent 45%),
+              linear-gradient(145deg, #070d19 0%, #0f172a 60%, #0b1324 100%);
+  border: 1px solid rgba(96, 165, 250, 0.25);
+  box-shadow: 0 24px 60px rgba(2, 6, 23, 0.65);
+  color: #f1f5f9;
+  font-family: "Inter", system-ui, -apple-system, sans-serif;
+}
+
+.ds-topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.ds-eyebrow {
+  display: inline-block;
+  font-size: 11px;
+  letter-spacing: 1.6px;
+  font-weight: 700;
+  color: #60a5fa;
+  margin-bottom: 4px;
+}
+
+.ds-topbar h2 {
+  margin: 0;
+  font-size: 23px;
+  background: linear-gradient(90deg, #ffffff, #93c5fd);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.ds-badges {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ds-pill {
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+}
+
+.ds-pill-idle { background: rgba(30, 41, 59, 0.8); color: #cbd5e1; }
+.ds-pill-active { background: rgba(16, 185, 129, 0.2); color: #34d399; border-color: rgba(52, 211, 153, 0.5); }
+.ds-pill-info { background: rgba(37, 99, 235, 0.2); color: #93c5fd; border-color: rgba(96, 165, 250, 0.4); }
+
+/* Stepper Tabs */
+.ds-stepper {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.ds-step {
+  background: rgba(15, 23, 42, 0.7);
+  color: #94a3b8;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 12px;
+  padding: 11px 14px;
+  font-weight: 600;
+  font-size: 13.5px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.ds-step:hover { border-color: rgba(96, 165, 250, 0.5); color: #e2e8f0; }
+.ds-step.active {
+  background: linear-gradient(135deg, #1d4ed8, #2563eb);
+  color: #ffffff;
+  border-color: #60a5fa;
+  box-shadow: 0 6px 20px rgba(37, 99, 235, 0.35);
+}
+
+/* Workspace Grid */
+.ds-workspace {
+  display: grid;
+  grid-template-columns: 440px 1fr;
+  gap: 18px;
+  align-items: start;
+}
+
+.ds-card {
+  background: rgba(15, 23, 42, 0.72);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 16px;
+  padding: 16px;
+}
+
+.ds-tab-panel { display: none; }
+.ds-tab-panel.active { display: block; animation: dsFadeIn 0.25s ease; }
+
+@keyframes dsFadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.ds-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.ds-card-head h3 { margin: 0; font-size: 16px; color: #f8fafc; }
+
+.ds-sim-tag {
+  font-size: 10.5px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: rgba(245, 158, 11, 0.16);
+  color: #fbbf24;
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  font-weight: 600;
+}
+
+.ds-subhead {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: #93c5fd;
+  font-weight: 700;
+  margin: 14px 0 8px;
+}
+
+.ds-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.ds-wrapper input[type="text"],
+.ds-wrapper input[type="number"],
+.ds-wrapper select {
+  width: 100%;
+  background: rgba(2, 6, 23, 0.75);
+  color: #f8fafc;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  border-radius: 9px;
+  padding: 8px 10px;
+  font-size: 13px;
+  outline: none;
+}
+
+.ds-wrapper input:focus,
+.ds-wrapper select:focus {
+  border-color: #3b82f6;
+}
+
+.ds-map-box {
+  width: 100%;
+  height: 205px;
+  border-radius: 12px;
+  border: 1px solid rgba(96, 165, 250, 0.3);
+  overflow: hidden;
+  margin-bottom: 8px;
+  z-index: 1;
+}
+
+.ds-presets {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.ds-chip {
+  flex: 1;
+  background: rgba(30, 41, 59, 0.85);
+  color: #cbd5e1;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 8px;
+  padding: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ds-chip:hover { border-color: #60a5fa; color: #fff; }
+.ds-x { color: #64748b; font-weight: 700; }
+
+/* Buttons */
+.ds-btn-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.ds-btn {
+  border: none;
+  border-radius: 9px;
+  padding: 9px 12px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.15s ease, opacity 0.15s ease;
+  text-align: center;
+}
+
+.ds-btn:hover:not(:disabled) { transform: translateY(-1px); }
+.ds-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.ds-btn-primary { background: linear-gradient(135deg, #059669, #10b981); color: #fff; }
+.ds-btn-blue { background: linear-gradient(135deg, #1d4ed8, #3b82f6); color: #fff; }
+.ds-btn-danger { background: linear-gradient(135deg, #b91c1c, #ef4444); color: #fff; }
+.ds-btn-ghost { background: rgba(30, 41, 59, 0.9); color: #e2e8f0; border: 1px solid rgba(148, 163, 184, 0.3); }
+.ds-full-btn { width: 100%; padding: 12px; font-size: 14px; margin-top: 10px; }
+.ds-upload-label { display: inline-flex; align-items: center; justify-content: center; }
+
+/* Progress Bars */
+.ds-progress-wrap { margin: 10px 0; }
+.ds-progress-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: #cbd5e1;
+  margin-bottom: 5px;
+}
+
+.ds-progress-track {
+  width: 100%;
+  height: 8px;
+  background: rgba(30, 41, 59, 0.9);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.ds-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #2563eb, #38bdf8);
+  transition: width 0.25s ease;
+}
+
+.ds-fill-blue { background: linear-gradient(90deg, #1d4ed8, #60a5fa); }
+.ds-fill-green { background: linear-gradient(90deg, #059669, #34d399); }
+
+/* Metrics */
+.ds-metrics-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.ds-metric {
+  background: rgba(2, 6, 23, 0.55);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  border-radius: 10px;
+  padding: 9px 11px;
+  display: flex;
+  flex-direction: column;
+}
+
+.ds-metric span { font-size: 11px; color: #94a3b8; }
+.ds-metric strong { font-size: 15px; color: #f8fafc; margin: 2px 0; }
+.ds-metric small { font-size: 10.5px; color: #60a5fa; }
+
+/* Gallery */
+.ds-gallery {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  max-height: 125px;
+  overflow-y: auto;
+}
+
+.ds-thumb {
+  position: relative;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid rgba(96, 165, 250, 0.35);
+  background: #020617;
+  cursor: pointer;
+}
+
+.ds-thumb img { width: 100%; height: 68px; object-fit: cover; display: block; }
+.ds-thumb span {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: rgba(2, 6, 23, 0.78);
+  font-size: 9.5px;
+  padding: 2px 4px;
+  color: #cbd5e1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ds-empty-note {
+  grid-column: 1 / -1;
+  font-size: 12px;
+  color: #64748b;
+  padding: 10px;
+  text-align: center;
+  border: 1px dashed rgba(148, 163, 184, 0.25);
+  border-radius: 8px;
+}
+
+/* House Form & Cost Box */
+.ds-plot-transfer-banner {
+  background: rgba(37, 99, 235, 0.16);
+  border: 1px solid rgba(96, 165, 250, 0.35);
+  border-radius: 10px;
+  padding: 9px 12px;
+  font-size: 13px;
+  color: #bfdbfe;
+  margin-bottom: 10px;
+}
+
+.ds-form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.ds-form-grid label,
+.ds-field-label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: #cbd5e1;
+  margin-bottom: 6px;
+}
+
+.ds-cost-box,
+.ds-diff-box {
+  margin-top: 12px;
+  background: rgba(2, 6, 23, 0.65);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 10px;
+  padding: 11px 13px;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: #cbd5e1;
+}
+
+.ds-cost-lines div {
+  display: flex;
+  justify-content: space-between;
+  padding: 3px 0;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+}
+
+.ds-cost-total {
+  font-weight: 700;
+  color: #34d399;
+  font-size: 14px;
+  padding-top: 6px !important;
+  border-bottom: none !important;
+}
+
+/* Right Column: Telemetry & 3D Viewport */
+.ds-telemetry-bar {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.ds-tel-item {
+  background: rgba(15, 23, 42, 0.78);
+  border: 1px solid rgba(96, 165, 250, 0.25);
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+}
+
+.ds-tel-item span { font-size: 10px; letter-spacing: 0.7px; color: #94a3b8; font-weight: 700; }
+.ds-tel-item strong { font-size: 15px; color: #38bdf8; margin-top: 3px; font-family: monospace; }
+
+.ds-viewport-wrap {
+  position: relative;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid rgba(96, 165, 250, 0.35);
+  background: #020617;
+  height: 575px;
+}
+
+.ds-3d-canvas {
+  width: 100%;
+  height: 100%;
+}
+
+/* Drone Gimbal Camera Preview PiP */
+.ds-cam-pip {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 222px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: rgba(2, 6, 23, 0.88);
+  border: 1px solid rgba(56, 189, 248, 0.5);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+}
+
+.ds-cam-pip-head {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  color: #e2e8f0;
+  padding: 4px 8px;
+  background: rgba(15, 23, 42, 0.9);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ds-rec-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ef4444;
+  display: inline-block;
+  animation: dsBlink 1.2s infinite;
+}
+
+@keyframes dsBlink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+
+#ds-drone-cam-canvas { display: block; width: 100%; height: 120px; }
+
+.ds-cam-crosshair {
+  position: absolute;
+  top: 56%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: rgba(56, 189, 248, 0.85);
+  font-size: 18px;
+  pointer-events: none;
+}
+
+/* 3D Camera Perspective Toolbar */
+.ds-cam-toolbar {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 6px;
+  background: rgba(15, 23, 42, 0.84);
+  backdrop-filter: blur(10px);
+  padding: 6px;
+  border-radius: 12px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+}
+
+.ds-cam-btn {
+  background: transparent;
+  color: #cbd5e1;
+  border: none;
+  border-radius: 8px;
+  padding: 7px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ds-cam-btn.active,
+.ds-cam-btn:hover {
+  background: #2563eb;
+  color: #fff;
+}
+
+.ds-footnote {
+  margin-top: 8px;
+  font-size: 11.5px;
+  color: #64748b;
+  text-align: center;
+}
+
+/* Responsive Mobile & Tablet */
+@media (max-width: 1024px) {
+  .ds-workspace { grid-template-columns: 1fr; }
+  .ds-telemetry-bar { grid-template-columns: repeat(2, 1fr); }
+  .ds-viewport-wrap { height: 440px; }
+}
+
+@media (max-width: 600px) {
+  .ds-stepper { grid-template-columns: 1fr; }
+  .ds-cam-pip { width: 165px; }
+}
