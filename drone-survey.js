@@ -1,1109 +1,668 @@
-// drone-survey.js — BuildSphere3D Drone-Assisted Land Surveying & 3D House Module
-// Compatible with Three.js r128, OrbitControls, and Leaflet 1.9.x
+ // drone-survey.js — Integrated Map Drone Survey + Building/Rural Restriction Engine
+// Hooks directly into the existing #leaflet-map & 10-Design 3D House Studio (no duplicate 3D house)
 
 (() => {
   const FT_TO_M = 0.3048;
 
-  // Shared Module State
   const state = {
-    lat: 17.3297, // Default: Kalaburagi, Karnataka
-    lng: 76.8343,
+    map: null,
+    lat: null,
+    lng: null,
+    plotKey: "40x60",
     widthFt: 40,
     depthFt: 60,
-    elevationM: 458.2,
-    slopeDeg: 1.8,
+    siteAllowed: false,
+    siteChecked: false,
+    blockReason: "Click a vacant urban plot on the map first.",
+    zoneLabel: "Unverified",
     surveying: false,
-    surveyProgress: 0,
+    surveyTimer: null,
+    surveyPct: 0,
     battery: 100,
-    altitude: 0,
-    speed: 0,
-    heatmapOn: false,
-    cutawayOn: false,
-    autoOrbit: false,
-    showPlannedGhost: true,
-    uploadedTextures: [],
-    activeTextureUrl: null,
-    houseGenerated: false,
-    houseSpecs: {
-      floors: 2,
-      beds: 3,
-      baths: 2,
-      kitchen: 1,
-      hall: 1,
-      study: 1,
-      parking: 1,
-      style: "modern"
-    }
+    drawingPoly: false,
+    polyPts: []
   };
 
-  // Leaflet references
-  let map = null;
-  let plotLayer = null;
-  let flightLineLayer = null;
-  let droneMapMarker = null;
-  let drawingPolygon = false;
-  let polyPoints = [];
-  let polyLayer = null;
+  // Map overlay layers
+  let plotRectLayer = null;
+  let restrictedFootprintsLayer = null;
+  let flightGridLayer = null;
+  let droneMarker = null;
+  let scanFootprintLayer = null;
+  let customPolyLayer = null;
+  let waypoints = [];
+  let wpIndex = 0;
 
-  // Three.js references
-  let scene, camera, renderer, controls;
-  let droneGroup, scanBeam, rotors = [];
-  let terrainGroup, boundaryGroup, houseGroup, ghostGroup, environmentGroup, flightPath3D;
-  let flightWaypoints = [];
-  let waypointIdx = 0;
-  let waypointT = 0;
-
-  // Gimbal camera preview
-  let droneCam = null;
-
-  function initModule() {
-    if (!document.getElementById("drone-survey-module")) return;
-    setupTabs();
-    setupLeafletMap();
-    setupThreeScene();
-    setupEventListeners();
-    updatePlotMetrics();
-    buildTerrainAndEnvironment();
-    buildFlightPath();
-    animate();
-  }
-
-  // ==========================================================
-  // 1. WORKFLOW TABS
-  // ==========================================================
-  function setupTabs() {
-    const steps = document.querySelectorAll(".ds-step");
-    steps.forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const target = btn.getAttribute("data-ds-tab");
-        steps.forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-
-        document.querySelectorAll(".ds-tab-panel").forEach((p) => p.classList.remove("active"));
-        const panel = document.getElementById(`ds-panel-${target}`);
-        if (panel) panel.classList.add("active");
-
-        if (target === "survey" && map) {
-          setTimeout(() => map.invalidateSize(), 150);
-        }
-      });
-    });
-  }
-
-  // ==========================================================
-  // 2. LEAFLET + OPENSTREETMAP + POLYGON BOUNDARY DRAWING
-  // ==========================================================
-  function setupLeafletMap() {
-    if (typeof L === "undefined") return;
-    map = L.map("ds-leaflet-map").setView([state.lat, state.lng], 18);
-
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 20,
-      attribution: "&copy; OpenStreetMap"
-    }).addTo(map);
-
-    drawPlotRectangleOnMap();
-
-    map.on("click", (e) => {
-      if (drawingPolygon) {
-        polyPoints.push([e.latlng.lat, e.latlng.lng]);
-        if (polyLayer) map.removeLayer(polyLayer);
-        polyLayer = L.polygon(polyPoints, {
-          color: "#38bdf8",
-          fillColor: "#2563eb",
-          fillOpacity: 0.28,
-          weight: 2
-        }).addTo(map);
-
-        if (polyPoints.length >= 3) {
-          estimateDimensionsFromPolygon(polyPoints);
-        }
-      } else {
-        state.lat = e.latlng.lat;
-        state.lng = e.latlng.lng;
-        drawPlotRectangleOnMap();
-        updateGPSReadout(state.lat, state.lng);
+  // =========================================================================
+  // 1. AUTOMATICALLY CAPTURE EXISTING #leaflet-map INSTANCE FROM app.js
+  // =========================================================================
+  if (typeof L !== "undefined" && L.Map && typeof L.Map.addInitHook === "function") {
+    L.Map.addInitHook(function () {
+      const container = this.getContainer && this.getContainer();
+      if (container && container.id === "leaflet-map") {
+        attachToLeafletMap(this);
       }
     });
   }
 
-  function drawPlotRectangleOnMap() {
-    if (!map) return;
-    if (plotLayer) map.removeLayer(plotLayer);
-    if (flightLineLayer) map.removeLayer(flightLineLayer);
-    if (droneMapMarker) map.removeLayer(droneMapMarker);
+  function attachToLeafletMap(leafletMap) {
+    if (state.map === leafletMap) return;
+    state.map = leafletMap;
+    restrictedFootprintsLayer = L.layerGroup().addTo(leafletMap);
 
-    const wM = state.widthFt * FT_TO_M;
-    const dM = state.depthFt * FT_TO_M;
-    const dLat = (dM / 2) / 111320;
-    const dLng = (wM / 2) / (111320 * Math.cos((state.lat * Math.PI) / 180));
-
-    const bounds = [
-      [state.lat - dLat, state.lng - dLng],
-      [state.lat + dLat, state.lng + dLng]
-    ];
-
-    plotLayer = L.rectangle(bounds, {
-      color: "#38bdf8",
-      weight: 2,
-      fillColor: "#1d4ed8",
-      fillOpacity: 0.22
-    }).addTo(map);
-
-    // Draw serpentine flight grid on Leaflet map
-    const gridCoords = [];
-    const strips = 5;
-    for (let i = 0; i <= strips; i++) {
-      const t = i / strips;
-      const latLine = state.lat - dLat + t * (2 * dLat);
-      if (i % 2 === 0) {
-        gridCoords.push([latLine, state.lng - dLng], [latLine, state.lng + dLng]);
-      } else {
-        gridCoords.push([latLine, state.lng + dLng], [latLine, state.lng - dLng]);
+    // Inspect clicked map coordinate for existing buildings & rural/farmland zoning
+    leafletMap.on("click", (e) => {
+      if (state.drawingPoly) {
+        handlePolygonClick(e.latlng);
+        return;
       }
-    }
-
-    flightLineLayer = L.polyline(gridCoords, {
-      color: "#34d399",
-      weight: 1.5,
-      dashArray: "4 4"
-    }).addTo(map);
-
-    droneMapMarker = L.circleMarker([state.lat, state.lng], {
-      radius: 6,
-      color: "#ffffff",
-      fillColor: "#38bdf8",
-      fillOpacity: 1
-    }).addTo(map);
-  }
-
-  function estimateDimensionsFromPolygon(pts) {
-    const lats = pts.map((p) => p[0]);
-    const lngs = pts.map((p) => p[1]);
-    const minLat = Math.min(...lats), maxLat = Math.max(...lats);
-    const minLng = Math.min(...lngs), maxLng = Math.max(...lngs);
-
-    state.lat = (minLat + maxLat) / 2;
-    state.lng = (minLng + maxLng) / 2;
-
-    const depthM = Math.max(5, (maxLat - minLat) * 111320);
-    const widthM = Math.max(5, (maxLng - minLng) * 111320 * Math.cos((state.lat * Math.PI) / 180));
-
-    state.widthFt = Math.min(300, Math.max(20, Math.round(widthM / FT_TO_M)));
-    state.depthFt = Math.min(300, Math.max(20, Math.round(depthM / FT_TO_M)));
-
-    document.getElementById("ds-width-ft").value = state.widthFt;
-    document.getElementById("ds-depth-ft").value = state.depthFt;
-    updatePlotMetrics();
-    buildTerrainAndEnvironment();
-    buildFlightPath();
-  }
-
-  async function searchLocation() {
-    const q = document.getElementById("ds-search-input").value.trim();
-    if (!q) return;
-    try {
-      const res = await fetch(
-        `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`
-      );
-      const data = await res.json();
-      if (data && data.length > 0) {
-        state.lat = parseFloat(data[0].lat);
-        state.lng = parseFloat(data[0].lon);
-        // Simulated elevation variation by latitude/longitude
-        state.elevationM = Number((300 + Math.abs(Math.sin(state.lat * 10) * 320)).toFixed(1));
-        state.slopeDeg = Number((0.8 + Math.abs(Math.cos(state.lng * 10) * 3.5)).toFixed(1));
-        if (map) map.setView([state.lat, state.lng], 18);
-        drawPlotRectangleOnMap();
-        updatePlotMetrics();
-        updateGPSReadout(state.lat, state.lng);
-      } else {
-        alert("Location not found on OpenStreetMap. Try a city or landmark name.");
-      }
-    } catch (err) {
-      alert("Map search unavailable offline. Click directly on the map to select your plot.");
-    }
-  }
-
-  // ==========================================================
-  // 3. THREE.JS 3D SCENE & REALISTIC DRONE MODEL
-  // ==========================================================
-  function setupThreeScene() {
-    const container = document.getElementById("ds-3d-container");
-    if (!container || typeof THREE === "undefined") return;
-
-    scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0b1528);
-    scene.fog = new THREE.FogExp2(0x0b1528, 0.0085);
-
-    const w = container.clientWidth || 720;
-    const h = container.clientHeight || 575;
-
-    camera = new THREE.PerspectiveCamera(48, w / h, 0.1, 400);
-    camera.position.set(22, 18, 24);
-
-    // Downward Gimbal Camera attached to Drone
-    droneCam = new THREE.PerspectiveCamera(58, 220 / 125, 0.1, 200);
-
-    renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-    renderer.setSize(w, h);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.shadowMap.enabled = true;
-    container.innerHTML = "";
-    container.appendChild(renderer.domElement);
-
-    if (typeof THREE.OrbitControls !== "undefined") {
-      controls = new THREE.OrbitControls(camera, renderer.domElement);
-      controls.enableDamping = true;
-      controls.dampingFactor = 0.07;
-      controls.maxPolarAngle = Math.PI / 2 - 0.03;
-      controls.target.set(0, 1.5, 0);
-    }
-
-    // Architectural Studio + Daylight Rig
-    const hemi = new THREE.HemisphereLight(0xcbe5ff, 0x1e293b, 0.75);
-    scene.add(hemi);
-
-    const sun = new THREE.DirectionalLight(0xfff7ed, 1.15);
-    sun.position.set(25, 38, 20);
-    sun.castShadow = true;
-    sun.shadow.mapSize.width = 1024;
-    sun.shadow.mapSize.height = 1024;
-    scene.add(sun);
-
-    const fill = new THREE.DirectionalLight(0x60a5fa, 0.4);
-    fill.position.set(-20, 15, -18);
-    scene.add(fill);
-
-    // Scene Groups
-    terrainGroup = new THREE.Group();
-    boundaryGroup = new THREE.Group();
-    environmentGroup = new THREE.Group();
-    houseGroup = new THREE.Group();
-    ghostGroup = new THREE.Group();
-    scene.add(terrainGroup, boundaryGroup, environmentGroup, houseGroup, ghostGroup);
-
-    buildRealisticDrone();
-
-    // Responsive Resize
-    window.addEventListener("resize", () => {
-      const nw = container.clientWidth || 720;
-      const nh = container.clientHeight || 575;
-      camera.aspect = nw / nh;
-      camera.updateProjectionMatrix();
-      renderer.setSize(nw, nh);
+      selectAndValidateSite(e.latlng.lat, e.latlng.lng);
     });
   }
 
-  function buildRealisticDrone() {
-    droneGroup = new THREE.Group();
-    rotors = [];
+  // =========================================================================
+  // 2. EXISTING BUILDING & RURAL / AGRICULTURAL RESTRICTION ENGINE (FREE OSM)
+  // =========================================================================
+  async function selectAndValidateSite(lat, lng) {
+    state.lat = lat;
+    state.lng = lng;
+    state.siteAllowed = false;
+    state.siteChecked = false;
+    stopDroneSurvey();
 
-    const carbonMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.7, roughness: 0.3 });
-    const bodyShellMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.35, roughness: 0.35 });
-    const accentMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.6 });
-
-    // Central Chassis + Top Aero Shell
-    const core = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.28, 1.4), carbonMat);
-    const shell = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.16, 1.2), bodyShellMat);
-    shell.position.y = 0.2;
-    droneGroup.add(core, shell);
-
-    // Gimbal Camera Pod underneath
-    const gimbal = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 16), carbonMat);
-    gimbal.position.set(0, -0.22, 0.35);
-    const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.12, 16), accentMat);
-    lens.rotation.x = Math.PI / 2;
-    lens.position.set(0, -0.22, 0.54);
-    droneGroup.add(gimbal, lens);
-
-    // 4 Diagonal Arms + Motors + Spinning Rotors + Nav LEDs
-    const armOffsets = [
-      { x: 1.0, z: 1.0, led: 0x22c55e },
-      { x: -1.0, z: 1.0, led: 0xef4444 },
-      { x: 1.0, z: -1.0, led: 0x38bdf8 },
-      { x: -1.0, z: -1.0, led: 0x38bdf8 }
-    ];
-
-    armOffsets.forEach((a) => {
-      const arm = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.1, 0.14), carbonMat);
-      arm.position.set(a.x * 0.5, 0.05, a.z * 0.5);
-      arm.rotation.y = Math.atan2(a.x, a.z) + Math.PI / 2;
-      droneGroup.add(arm);
-
-      const motor = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.2, 14), carbonMat);
-      motor.position.set(a.x, 0.14, a.z);
-      droneGroup.add(motor);
-
-      const led = new THREE.Mesh(
-        new THREE.SphereGeometry(0.06, 8, 8),
-        new THREE.MeshBasicMaterial({ color: a.led })
-      );
-      led.position.set(a.x, 0.02, a.z);
-      droneGroup.add(led);
-
-      // Rotor Blade Assembly
-      const rotorPivot = new THREE.Group();
-      rotorPivot.position.set(a.x, 0.26, a.z);
-      const blade1 = new THREE.Mesh(
-        new THREE.BoxGeometry(1.15, 0.02, 0.09),
-        new THREE.MeshStandardMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.78 })
-      );
-      const blade2 = blade1.clone();
-      blade2.rotation.y = Math.PI / 2;
-      rotorPivot.add(blade1, blade2);
-      droneGroup.add(rotorPivot);
-      rotors.push(rotorPivot);
-    });
-
-    // Landing Skids
-    [-0.55, 0.55].forEach((x) => {
-      const skid = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.3, 8), carbonMat);
-      skid.rotation.x = Math.PI / 2;
-      skid.position.set(x, -0.45, 0);
-      droneGroup.add(skid);
-    });
-
-    // Translucent Photogrammetry Scanning Cone (Active during survey)
-    const coneGeo = new THREE.ConeGeometry(4.5, 11, 4, 1, true);
-    const coneMat = new THREE.MeshBasicMaterial({
-      color: 0x38bdf8,
-      transparent: true,
-      opacity: 0.18,
-      side: THREE.DoubleSide,
-      wireframe: false
-    });
-    scanBeam = new THREE.Mesh(coneGeo, coneMat);
-    scanBeam.position.y = -5.7;
-    scanBeam.rotation.y = Math.PI / 4;
-    scanBeam.visible = false;
-    droneGroup.add(scanBeam);
-
-    droneGroup.position.set(0, 12, 0);
-    scene.add(droneGroup);
-  }
-
-  // ==========================================================
-  // 4. 3D TERRAIN RECONSTRUCTION & SURROUNDING ENVIRONMENT
-  // ==========================================================
-  function buildTerrainAndEnvironment() {
-    clearGroup(terrainGroup);
-    clearGroup(boundaryGroup);
-    clearGroup(environmentGroup);
-
-    const plotW = state.widthFt * FT_TO_M;
-    const plotD = state.depthFt * FT_TO_M;
-
-    // Surrounding Ground Plane + Road
-    const outerGround = new THREE.Mesh(
-      new THREE.PlaneGeometry(110, 110),
-      new THREE.MeshStandardMaterial({ color: 0x162235, roughness: 0.95 })
+    updateHUDTelemetry(0, 0, state.battery, `${lat.toFixed(5)}, ${lng.toFixed(5)}`);
+    setZoneBanner(
+      "checking",
+      "Checking Existing Buildings & Urban Zoning...",
+      "Inspecting OpenStreetMap building footprints, land-use, and urban boundaries..."
     );
-    outerGround.rotation.x = -Math.PI / 2;
-    outerGround.position.y = -0.05;
-    environmentGroup.add(outerGround);
+    updateActionLocks();
 
-    // Subtle Architectural Grid
-    const grid = new THREE.GridHelper(90, 45, 0x1e3a8a, 0x1e293b);
-    grid.position.y = -0.02;
-    environmentGroup.add(grid);
+    // Draw temporary blue boundary while checking
+    drawPlotBox("#38bdf8");
+    if (restrictedFootprintsLayer) restrictedFootprintsLayer.clearLayers();
 
-    // Front Access Road
-    const road = new THREE.Mesh(
-      new THREE.BoxGeometry(90, 0.08, 6.5),
-      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 })
-    );
-    road.position.set(0, 0.0, plotD / 2 + 5.5);
-    environmentGroup.add(road);
+    const radiusM = Math.max(10, Math.round((Math.max(state.widthFt, state.depthFt) * FT_TO_M) / 2));
 
-    // Surrounding Context Buildings (Translucent Urban Massing)
-    const ctxMat = new THREE.MeshStandardMaterial({
-      color: 0x334155,
-      transparent: true,
-      opacity: 0.45,
-      roughness: 0.8
-    });
-    const neighbors = [
-      { x: -(plotW / 2 + 9), z: 0, w: 9, h: 7, d: 11 },
-      { x: plotW / 2 + 9, z: -2, w: 8, h: 9.5, d: 10 },
-      { x: -6, z: -(plotD / 2 + 10), w: 10, h: 6, d: 8 },
-      { x: 9, z: -(plotD / 2 + 10), w: 9, h: 8, d: 9 }
-    ];
-    neighbors.forEach((n) => {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(n.w, n.h, n.d), ctxMat);
-      m.position.set(n.x, n.h / 2, n.z);
-      environmentGroup.add(m);
-    });
+    // Run Overpass (existing buildings / farmland / water / roads) + Nominatim (rural vs urban) in parallel
+    const [overpassCheck, nominatimCheck] = await Promise.all([
+      checkOverpassRestrictions(lat, lng, radiusM),
+      checkNominatimUrbanZone(lat, lng)
+    ]);
 
-    // Reconstructed Surveyed Land Mesh (Photogrammetry-inspired displaced surface)
-    const segs = 28;
-    const terrainGeo = new THREE.PlaneGeometry(plotW, plotD, segs, segs);
-    const pos = terrainGeo.attributes.position;
-    const colors = [];
-    const slopeFactor = Math.tan((state.slopeDeg * Math.PI) / 180);
+    state.siteChecked = true;
+    const simElev = (340 + Math.abs(Math.sin(lat * 12) * 280)).toFixed(1);
+    setText("dm-elev", `${simElev} m`);
 
-    for (let i = 0; i < pos.count; i++) {
-      const x = pos.getX(i);
-      const y = pos.getY(i);
-      // Gentle simulated terrain undulation + slope
-      const microRelief =
-        Math.sin(x * 0.35) * Math.cos(y * 0.35) * 0.22 + (y / plotD) * (plotD * slopeFactor * 0.35);
-      pos.setZ(i, microRelief);
-
-      // Elevation heatmap vertex colors (blue low -> green mid -> amber high)
-      const normH = Math.min(1, Math.max(0, (microRelief + 0.6) / 1.4));
-      const c = new THREE.Color();
-      c.setHSL(0.62 - normH * 0.52, 0.8, 0.5);
-      colors.push(c.r, c.g, c.b);
+    // 1st Priority Block: Existing Building or Restricted Land Use
+    if (overpassCheck.blocked) {
+      state.siteAllowed = false;
+      state.blockReason = overpassCheck.reason;
+      state.zoneLabel = overpassCheck.tag || "Restricted";
+      drawPlotBox("#ef4444");
+      setZoneBanner("blocked", "⛔ RESTRICTED SITE — CANNOT BUILD HERE", overpassCheck.reason);
     }
-
-    terrainGeo.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
-    terrainGeo.computeVertexNormals();
-
-    let terrainMat;
-    if (state.heatmapOn) {
-      terrainMat = new THREE.MeshStandardMaterial({
-        vertexColors: true,
-        roughness: 0.7,
-        wireframe: false
-      });
-    } else if (state.activeTextureUrl) {
-      const tex = new THREE.TextureLoader().load(state.activeTextureUrl);
-      terrainMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85 });
-    } else {
-      terrainMat = new THREE.MeshStandardMaterial({ color: 0x3f6212, roughness: 0.9 });
+    // 2nd Priority Block: Rural Village / Hamlet / Agricultural Zone
+    else if (nominatimCheck.blocked) {
+      state.siteAllowed = false;
+      state.blockReason = nominatimCheck.reason;
+      state.zoneLabel = nominatimCheck.zoneType;
+      drawPlotBox("#ef4444");
+      setZoneBanner("blocked", "⛔ RURAL / NON-URBAN AREA RESTRICTED", nominatimCheck.reason);
     }
-
-    const terrainMesh = new THREE.Mesh(terrainGeo, terrainMat);
-    terrainMesh.rotation.x = -Math.PI / 2;
-    terrainMesh.position.y = 0.08;
-    terrainMesh.receiveShadow = true;
-    terrainGroup.add(terrainMesh);
-
-    // Glowing Surveyed Land Boundary Perimeter & Corner Stakes
-    const hw = plotW / 2, hd = plotD / 2;
-    const borderPts = [
-      new THREE.Vector3(-hw, 0.35, -hd),
-      new THREE.Vector3(hw, 0.35, -hd),
-      new THREE.Vector3(hw, 0.35, hd),
-      new THREE.Vector3(-hw, 0.35, hd),
-      new THREE.Vector3(-hw, 0.35, -hd)
-    ];
-    const borderLine = new THREE.Line(
-      new THREE.BufferGeometry().setFromPoints(borderPts),
-      new THREE.LineBasicMaterial({ color: 0x38bdf8 })
-    );
-    boundaryGroup.add(borderLine);
-
-    const stakeGeo = new THREE.CylinderGeometry(0.12, 0.12, 1.1, 8);
-    const stakeMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xb45309, emissiveIntensity: 0.4 });
-    borderPts.slice(0, 4).forEach((p) => {
-      const stake = new THREE.Mesh(stakeGeo, stakeMat);
-      stake.position.set(p.x, 0.55, p.z);
-      boundaryGroup.add(stake);
-    });
-  }
-
-  function buildFlightPath() {
-    if (flightPath3D) scene.remove(flightPath3D);
-
-    const plotW = state.widthFt * FT_TO_M;
-    const plotD = state.depthFt * FT_TO_M;
-    const hw = plotW / 2;
-    const hd = plotD / 2;
-    const flyY = 12;
-
-    flightWaypoints = [];
-    const lanes = 5;
-    for (let i = 0; i <= lanes; i++) {
-      const z = -hd + (i / lanes) * plotD;
-      if (i % 2 === 0) {
-        flightWaypoints.push(new THREE.Vector3(-hw, flyY, z), new THREE.Vector3(hw, flyY, z));
-      } else {
-        flightWaypoints.push(new THREE.Vector3(hw, flyY, z), new THREE.Vector3(-hw, flyY, z));
-      }
-    }
-
-    const pathGeo = new THREE.BufferGeometry().setFromPoints(flightWaypoints);
-    const pathMat = new THREE.LineDashedMaterial({
-      color: 0x34d399,
-      dashSize: 0.7,
-      gapSize: 0.4
-    });
-    flightPath3D = new THREE.Line(pathGeo, pathMat);
-    flightPath3D.computeLineDistances();
-    scene.add(flightPath3D);
-  }
-
-  // ==========================================================
-  // 5. GENERATE REALISTIC 3D HOUSE ON SURVEYED LAND
-  // ==========================================================
-  function generateHouseOnPlot(stageOverride = null) {
-    clearGroup(houseGroup);
-    clearGroup(ghostGroup);
-
-    // Read user specs
-    state.houseSpecs = {
-      floors: parseInt(document.getElementById("ds-house-floors").value, 10) || 2,
-      beds: parseInt(document.getElementById("ds-house-beds").value, 10) || 3,
-      baths: parseInt(document.getElementById("ds-house-baths").value, 10) || 2,
-      kitchen: parseInt(document.getElementById("ds-house-kitchen").value, 10) || 1,
-      hall: parseInt(document.getElementById("ds-house-hall").value, 10) || 1,
-      study: parseInt(document.getElementById("ds-house-study").value, 10) || 1,
-      parking: parseInt(document.getElementById("ds-house-parking").value, 10) || 1,
-      style: document.getElementById("ds-house-style").value || "modern"
-    };
-
-    const plotW = state.widthFt * FT_TO_M;
-    const plotD = state.depthFt * FT_TO_M;
-
-    // Respect architectural setback inside surveyed land boundary
-    const houseW = Math.max(5.5, plotW * 0.74);
-    const houseD = Math.max(6.5, plotD * 0.68);
-    const floorH = 3.2;
-
-    const palettes = {
-      modern: { wall: 0xf1f5f9, accent: 0x334155, trim: 0x0f172a },
-      warm: { wall: 0xf5efe6, accent: 0x92400e, trim: 0x78350f },
-      slate: { wall: 0x475569, accent: 0x1e293b, trim: 0x38bdf8 }
-    };
-    const pal = palettes[state.houseSpecs.style] || palettes.modern;
-
-    const wallMat = new THREE.MeshStandardMaterial({
-      color: pal.wall,
-      roughness: 0.65,
-      transparent: state.cutawayOn,
-      opacity: state.cutawayOn ? 0.22 : 1.0,
-      depthWrite: !state.cutawayOn
-    });
-    const accentMat = new THREE.MeshStandardMaterial({ color: pal.accent, roughness: 0.5 });
-    const glassMat = new THREE.MeshStandardMaterial({
-      color: 0x38bdf8,
-      transparent: true,
-      opacity: 0.45,
-      metalness: 0.5,
-      roughness: 0.1
-    });
-
-    // Determine how many floors to render if in Construction Monitoring Stage mode
-    let builtFloors = state.houseSpecs.floors;
-    let onlyFoundation = false;
-    if (stageOverride === "foundation") {
-      onlyFoundation = true;
-      builtFloors = 0;
-    } else if (stageOverride === "ground") {
-      builtFloors = 1;
-    } else if (stageOverride === "first") {
-      builtFloors = Math.min(2, state.houseSpecs.floors);
-    }
-
-    // Foundation Plinth
-    const plinth = new THREE.Mesh(
-      new THREE.BoxGeometry(houseW + 0.6, 0.55, houseD + 0.6),
-      new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.9 })
-    );
-    plinth.position.set(0, 0.35, -plotD * 0.05);
-    plinth.castShadow = true;
-    houseGroup.add(plinth);
-
-    if (onlyFoundation) {
-      // Steel Rebar Columns sticking out of foundation
-      const colMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.7 });
-      [-houseW / 2 + 0.4, 0, houseW / 2 - 0.4].forEach((cx) => {
-        [-houseD / 2 + 0.4, houseD / 2 - 0.4].forEach((cz) => {
-          const col = new THREE.Mesh(new THREE.BoxGeometry(0.32, 2.2, 0.32), colMat);
-          col.position.set(cx, 1.5, cz - plotD * 0.05);
-          houseGroup.add(col);
-        });
-      });
-    }
-
-    // Build Floors
-    for (let f = 0; f < builtFloors; f++) {
-      const yBase = 0.62 + f * floorH;
-      const zOff = -plotD * 0.05;
-
-      // Floor Slab
-      const slab = new THREE.Mesh(
-        new THREE.BoxGeometry(houseW + 0.4, 0.24, houseD + 0.4),
-        accentMat
+    // Approved Vacant Urban Plot
+    else {
+      state.siteAllowed = true;
+      state.blockReason = "";
+      state.zoneLabel = nominatimCheck.zoneType || "Urban Vacant";
+      drawPlotBox("#10b981");
+      drawFlightGrid();
+      setZoneBanner(
+        "allowed",
+        `✅ APPROVED VACANT URBAN PLOT (${state.zoneLabel})`,
+        "No overlapping buildings detected. Run Drone Survey or generate your 3D house directly."
       );
-      slab.position.set(0, yBase + floorH, zOff);
-      slab.castShadow = true;
-      houseGroup.add(slab);
-
-      // Exterior Shell
-      const body = new THREE.Mesh(new THREE.BoxGeometry(houseW, floorH, houseD), wallMat);
-      body.position.set(0, yBase + floorH / 2, zOff);
-      body.castShadow = true;
-      houseGroup.add(body);
-
-      // Modern Architectural Windows & Facade Fins
-      if (!state.cutawayOn) {
-        const winFront = new THREE.Mesh(new THREE.BoxGeometry(houseW * 0.55, 1.5, 0.14), glassMat);
-        winFront.position.set(houseW * 0.14, yBase + 1.7, zOff + houseD / 2 + 0.05);
-        houseGroup.add(winFront);
-
-        const verticalFin = new THREE.Mesh(new THREE.BoxGeometry(0.35, floorH, 0.5), accentMat);
-        verticalFin.position.set(-houseW * 0.24, yBase + floorH / 2, zOff + houseD / 2 + 0.2);
-        houseGroup.add(verticalFin);
-      }
-
-      // Upper Floor Balcony
-      if (f > 0) {
-        const balFloor = new THREE.Mesh(new THREE.BoxGeometry(houseW * 0.58, 0.18, 1.6), accentMat);
-        balFloor.position.set(houseW * 0.12, yBase + 0.1, zOff + houseD / 2 + 0.8);
-        const balGlass = new THREE.Mesh(new THREE.BoxGeometry(houseW * 0.58, 0.95, 0.08), glassMat);
-        balGlass.position.set(houseW * 0.12, yBase + 0.6, zOff + houseD / 2 + 1.55);
-        houseGroup.add(balFloor, balGlass);
-      }
-
-      // Ground Floor Entry Door + Covered Parking Bay
-      if (f === 0) {
-        const door = new THREE.Mesh(
-          new THREE.BoxGeometry(1.3, 2.2, 0.18),
-          new THREE.MeshStandardMaterial({ color: 0x78350f })
-        );
-        door.position.set(-houseW * 0.08, yBase + 1.1, zOff + houseD / 2 + 0.05);
-        houseGroup.add(door);
-
-        if (state.houseSpecs.parking === 1) {
-          const canopy = new THREE.Mesh(new THREE.BoxGeometry(houseW * 0.42, 0.2, 3.6), accentMat);
-          canopy.position.set(-houseW * 0.28, yBase + 2.7, zOff + houseD / 2 + 1.8);
-          houseGroup.add(canopy);
-        }
-      }
-
-      // Interior Partitions (Visible in Interior Cutaway Mode)
-      if (state.cutawayOn) {
-        const partMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8 });
-        const midWallX = new THREE.Mesh(new THREE.BoxGeometry(houseW - 0.4, floorH - 0.3, 0.15), partMat);
-        midWallX.position.set(0, yBase + floorH / 2, zOff);
-        const midWallZ = new THREE.Mesh(new THREE.BoxGeometry(0.15, floorH - 0.3, houseD - 0.4), partMat);
-        midWallZ.position.set(0, yBase + floorH / 2, zOff);
-        houseGroup.add(midWallX, midWallZ);
-
-        // Warm Interior Room Lighting Accent
-        const roomGlow = new THREE.PointLight(0xfde68a, 0.7, 12);
-        roomGlow.position.set(0, yBase + 2.2, zOff);
-        houseGroup.add(roomGlow);
-      }
     }
 
-    // Rooftop Parapet Wall & Solar Pergola (when fully built)
-    if (!onlyFoundation && (!stageOverride || stageOverride === "completed")) {
-      const topY = 0.62 + builtFloors * floorH;
-      const zOff = -plotD * 0.05;
-      const parapet = new THREE.Mesh(
-        new THREE.BoxGeometry(houseW + 0.3, 0.75, houseD + 0.3),
-        new THREE.MeshStandardMaterial({ color: pal.accent, wireframe: false })
+    setText("dm-zone-type", state.zoneLabel);
+    updateActionLocks();
+  }
+
+  async function checkOverpassRestrictions(lat, lng, radiusM) {
+    const query = `
+      [out:json][timeout:10];
+      (
+        way(around:${radiusM},${lat},${lng})["building"];
+        relation(around:${radiusM},${lat},${lng})["building"];
+        way(around:${radiusM},${lat},${lng})["landuse"~"farmland|farmyard|forest|orchard|meadow|vineyard|cemetery|military|industrial|quarry|railway|reservoir"];
+        way(around:${radiusM},${lat},${lng})["natural"~"water|wood|wetland|scrub"];
+        way(around:8,${lat},${lng})["highway"~"motorway|trunk|primary|secondary"];
       );
-      parapet.position.set(0, topY + 0.38, zOff);
-      houseGroup.add(parapet);
-    }
-
-    // Planned 3D Wireframe Ghost (for Construction Progress Comparison)
-    if (stageOverride && state.showPlannedGhost) {
-      const fullH = state.houseSpecs.floors * floorH;
-      const ghostGeo = new THREE.BoxGeometry(houseW + 0.2, fullH, houseD + 0.2);
-      const ghostMat = new THREE.MeshBasicMaterial({
-        color: 0x38bdf8,
-        wireframe: true,
-        transparent: true,
-        opacity: 0.45
-      });
-      const ghostBox = new THREE.Mesh(ghostGeo, ghostMat);
-      ghostBox.position.set(0, 0.62 + fullH / 2, -plotD * 0.05);
-      ghostGroup.add(ghostBox);
-    }
-
-    state.houseGenerated = true;
-    updateCostEstimate();
-  }
-
-  function updateCostEstimate() {
-    const plotSqFt = state.widthFt * state.depthFt;
-    const builtUpSqFt = Math.round(plotSqFt * 0.68 * state.houseSpecs.floors);
-    const civilCost = builtUpSqFt * 1450;
-    const electricalCost = builtUpSqFt * 190;
-    const plumbingCost = builtUpSqFt * 160 + state.houseSpecs.baths * 22000;
-    const finishingCost = builtUpSqFt * 320 + state.houseSpecs.kitchen * 85000;
-    const total = civilCost + electricalCost + plumbingCost + finishingCost;
-
-    const fmt = (n) => "₹" + n.toLocaleString("en-IN");
-    const box = document.getElementById("ds-cost-lines");
-    if (box) {
-      box.innerHTML = `
-        <div><span>Est. Built-up Area (${state.houseSpecs.floors}F)</span><strong>${builtUpSqFt.toLocaleString()} sq.ft</strong></div>
-        <div><span>Civil &amp; Structural Work</span><span>${fmt(civilCost)}</span></div>
-        <div><span>Electrical &amp; Automation</span><span>${fmt(electricalCost)}</span></div>
-        <div><span>Plumbing &amp; Sanitary (${state.houseSpecs.baths} Bath)</span><span>${fmt(plumbingCost)}</span></div>
-        <div><span>Interiors, Kitchen &amp; Finish</span><span>${fmt(finishingCost)}</span></div>
-        <div class="ds-cost-total"><span>Total Indicative Estimate</span><span>${fmt(total)}</span></div>
-      `;
-    }
-  }
-
-  // ==========================================================
-  // 6. DRONE SURVEY SIMULATION, CAPTURE & PROGRESS MONITOR
-  // ==========================================================
-  function startSurvey() {
-    if (state.surveying) return;
-    state.surveying = true;
-    state.surveyProgress = 0;
-    waypointIdx = 0;
-    waypointT = 0;
-    scanBeam.visible = true;
-
-    document.getElementById("ds-start-survey-btn").disabled = true;
-    document.getElementById("ds-stop-survey-btn").disabled = false;
-    const pill = document.getElementById("ds-status-pill");
-    pill.textContent = "SIMULATED DRONE • SURVEYING";
-    pill.className = "ds-pill ds-pill-active";
-  }
-
-  function stopSurvey(completed = false) {
-    state.surveying = false;
-    state.speed = 0;
-    scanBeam.visible = false;
-
-    document.getElementById("ds-start-survey-btn").disabled = false;
-    document.getElementById("ds-stop-survey-btn").disabled = true;
-    const pill = document.getElementById("ds-status-pill");
-    pill.textContent = completed ? "SIMULATED DRONE • SURVEY COMPLETE" : "SIMULATED DRONE • PAUSED";
-    pill.className = "ds-pill ds-pill-idle";
-  }
-
-  function captureAerialSnapshot(targetGalleryId = "ds-aerial-gallery") {
-    const pipCanvas = document.getElementById("ds-drone-cam-canvas");
-    if (!pipCanvas) return;
-    const dataUrl = pipCanvas.toDataURL("image/jpeg", 0.85);
-    addImageToGallery(dataUrl, `SIM-${new Date().toLocaleTimeString()}`, targetGalleryId);
-  }
-
-  function addImageToGallery(src, label, galleryId = "ds-aerial-gallery") {
-    const gallery = document.getElementById(galleryId);
-    if (!gallery) return;
-    const empty = gallery.querySelector(".ds-empty-note");
-    if (empty) empty.remove();
-
-    state.uploadedTextures.push(src);
-    state.activeTextureUrl = src;
-
-    const item = document.createElement("div");
-    item.className = "ds-thumb";
-    item.title = "Click to project onto 3D land terrain";
-    item.innerHTML = `<img src="${src}" alt="${label}" /><span>${label}</span>`;
-    item.addEventListener("click", () => {
-      state.activeTextureUrl = src;
-      state.heatmapOn = false;
-      buildTerrainAndEnvironment();
-    });
-    gallery.prepend(item);
-
-    const countEl = document.getElementById("ds-img-count");
-    if (countEl && galleryId === "ds-aerial-gallery") {
-      countEl.textContent = String(state.uploadedTextures.length);
-    }
-  }
-
-  function runConstructionComparison() {
-    const stage = document.getElementById("ds-stage-select").value;
-    const planned = Math.min(100, Math.max(0, parseInt(document.getElementById("ds-planned-pct").value, 10) || 0));
-    const actual = Math.min(100, Math.max(0, parseInt(document.getElementById("ds-actual-pct").value, 10) || 0));
-    const diff = actual - planned;
-
-    document.getElementById("ds-lbl-planned").textContent = `${planned}%`;
-    document.getElementById("ds-bar-planned").style.width = `${planned}%`;
-    document.getElementById("ds-lbl-actual").textContent = `${actual}%`;
-    document.getElementById("ds-bar-actual").style.width = `${actual}%`;
-
-    const statusText =
-      diff === 0
-        ? "On Schedule (0% variance)"
-        : diff > 0
-        ? `Ahead of Schedule by +${diff}%`
-        : `Behind Planned Schedule by ${Math.abs(diff)}%`;
-
-    const stageLabels = {
-      foundation: "Foundation & Plinth Stage",
-      ground: "Ground Floor Structural Stage",
-      first: "First Floor & Slab Stage",
-      completed: "Completed House & Exterior Finishing"
-    };
-
-    document.getElementById("ds-monitor-diff").innerHTML = `
-      <strong>Comparison Summary (Simulated/User Data):</strong><br/>
-      • Active Visual Stage: <strong>${stageLabels[stage]}</strong><br/>
-      • Schedule Status: <strong style="color:${diff < 0 ? "#fbbf24" : "#34d399"}">${statusText}</strong><br/>
-      • 3D Overlay: Blue wireframe represents the planned full ${state.houseSpecs.floors}-floor house vs. solid geometry for current progress.
+      out body geom;
     `;
 
-    generateHouseOnPlot(stage);
-  }
+    try {
+      const res = await fetch(
+        "https://overpass-api.de/api/interpreter?data=" + encodeURIComponent(query)
+      );
+      if (!res.ok) throw new Error("Overpass busy");
+      const data = await res.json();
+      const elements = data.elements || [];
 
-  // ==========================================================
-  // 7. EVENT LISTENERS & CAMERA PRESETS
-  // ==========================================================
-  function setupEventListeners() {
-    document.getElementById("ds-search-btn").addEventListener("click", searchLocation);
-    document.getElementById("ds-search-input").addEventListener("keydown", (e) => {
-      if (e.key === "Enter") searchLocation();
-    });
+      let buildingFound = false;
+      let restrictedLand = null;
+      let majorRoad = false;
 
-    // Polygon Drawing Toggle
-    const drawBtn = document.getElementById("ds-draw-poly-btn");
-    drawBtn.addEventListener("click", () => {
-      drawingPolygon = !drawingPolygon;
-      drawBtn.textContent = drawingPolygon ? "✓ Click Map Corners (Active)" : "Draw Boundary Polygon";
-      drawBtn.classList.toggle("ds-btn-blue", drawingPolygon);
-    });
-
-    document.getElementById("ds-clear-poly-btn").addEventListener("click", () => {
-      polyPoints = [];
-      if (polyLayer && map) map.removeLayer(polyLayer);
-      polyLayer = null;
-      drawingPolygon = false;
-      drawBtn.textContent = "Draw Boundary Polygon";
-      drawBtn.classList.remove("ds-btn-blue");
-    });
-
-    // Plot Dimension Presets & Custom Apply
-    document.querySelectorAll(".ds-chip").forEach((chip) => {
-      chip.addEventListener("click", () => {
-        document.getElementById("ds-width-ft").value = chip.dataset.w;
-        document.getElementById("ds-depth-ft").value = chip.dataset.d;
-        applyCustomDimensions();
-      });
-    });
-    document.getElementById("ds-apply-dims-btn").addEventListener("click", applyCustomDimensions);
-
-    // Drone Controls
-    document.getElementById("ds-start-survey-btn").addEventListener("click", startSurvey);
-    document.getElementById("ds-stop-survey-btn").addEventListener("click", () => stopSurvey(false));
-    document.getElementById("ds-capture-img-btn").addEventListener("click", () => captureAerialSnapshot("ds-aerial-gallery"));
-
-    // Upload Aerial Photos
-    document.getElementById("ds-upload-images").addEventListener("change", (e) => {
-      Array.from(e.target.files || []).forEach((file) => {
-        const reader = new FileReader();
-        reader.onload = (ev) => {
-          addImageToGallery(ev.target.result, file.name, "ds-aerial-gallery");
-          buildTerrainAndEnvironment();
-        };
-        reader.readAsDataURL(file);
-      });
-    });
-
-    // 3D Terrain Reconstruction & Heatmap
-    document.getElementById("ds-reconstruct-btn").addEventListener("click", () => {
-      state.heatmapOn = false;
-      buildTerrainAndEnvironment();
-      setCameraPreset("aerial");
-    });
-
-    document.getElementById("ds-toggle-heatmap-btn").addEventListener("click", () => {
-      state.heatmapOn = !state.heatmapOn;
-      buildTerrainAndEnvironment();
-    });
-
-    // Generate 3D House on Surveyed Land
-    document.getElementById("ds-generate-house-btn").addEventListener("click", () => {
-      generateHouseOnPlot(null);
-      setCameraPreset("aerial");
-    });
-
-    // Construction Monitoring Controls
-    document.getElementById("ds-apply-monitor-btn").addEventListener("click", runConstructionComparison);
-    document.getElementById("ds-stage-select").addEventListener("change", () => {
-      const defaults = { foundation: 25, ground: 50, first: 75, completed: 100 };
-      document.getElementById("ds-actual-pct").value = defaults[document.getElementById("ds-stage-select").value];
-      runConstructionComparison();
-    });
-    document.getElementById("ds-toggle-ghost-btn").addEventListener("click", () => {
-      state.showPlannedGhost = !state.showPlannedGhost;
-      runConstructionComparison();
-    });
-    document.getElementById("ds-capture-monitor-btn").addEventListener("click", () => {
-      captureAerialSnapshot("ds-monitor-gallery");
-    });
-    document.getElementById("ds-monitor-upload").addEventListener("change", (e) => {
-      Array.from(e.target.files || []).forEach((file) => {
-        const reader = new FileReader();
-        reader.onload = (ev) => addImageToGallery(ev.target.result, file.name, "ds-monitor-gallery");
-        reader.readAsDataURL(file);
-      });
-    });
-
-    // Camera Perspective Buttons
-    document.getElementById("ds-cam-aerial").addEventListener("click", () => setCameraPreset("aerial"));
-    document.getElementById("ds-cam-ground").addEventListener("click", () => setCameraPreset("ground"));
-    document.getElementById("ds-cam-interior").addEventListener("click", () => setCameraPreset("interior"));
-    document.getElementById("ds-cam-360").addEventListener("click", () => setCameraPreset("orbit"));
-  }
-
-  function applyCustomDimensions() {
-    state.widthFt = Math.min(300, Math.max(15, parseInt(document.getElementById("ds-width-ft").value, 10) || 40));
-    state.depthFt = Math.min(300, Math.max(15, parseInt(document.getElementById("ds-depth-ft").value, 10) || 60));
-    updatePlotMetrics();
-    drawPlotRectangleOnMap();
-    buildTerrainAndEnvironment();
-    buildFlightPath();
-    if (state.houseGenerated) generateHouseOnPlot(null);
-  }
-
-  function setCameraPreset(mode) {
-    document.querySelectorAll(".ds-cam-btn").forEach((b) => b.classList.remove("active"));
-    state.autoOrbit = false;
-    state.cutawayOn = false;
-
-    if (mode === "aerial") {
-      document.getElementById("ds-cam-aerial").classList.add("active");
-      camera.position.set(22, 19, 24);
-      controls.target.set(0, 2, 0);
-    } else if (mode === "ground") {
-      document.getElementById("ds-cam-ground").classList.add("active");
-      camera.position.set(0, 2.1, (state.depthFt * FT_TO_M) / 2 + 8);
-      controls.target.set(0, 2.5, 0);
-    } else if (mode === "interior") {
-      document.getElementById("ds-cam-interior").classList.add("active");
-      state.cutawayOn = true;
-      camera.position.set(12, 11, 14);
-      controls.target.set(0, 2.5, 0);
-    } else if (mode === "orbit") {
-      document.getElementById("ds-cam-360").classList.add("active");
-      state.autoOrbit = true;
-    }
-
-    if (state.houseGenerated) generateHouseOnPlot(null);
-  }
-
-  function updatePlotMetrics() {
-    const sqft = state.widthFt * state.depthFt;
-    const sqm = (sqft * 0.092903).toFixed(1);
-    const perim = 2 * (state.widthFt + state.depthFt);
-
-    document.getElementById("ds-area-sqft").textContent = `${sqft.toLocaleString()} sq.ft`;
-    document.getElementById("ds-area-sqm").textContent = `${sqm} sq.m`;
-    document.getElementById("ds-elev").textContent = `${state.elevationM} m`;
-    document.getElementById("ds-slope").textContent = `${state.slopeDeg}° (${state.slopeDeg < 3 ? "Flat" : "Mild Slope"})`;
-    document.getElementById("ds-perimeter").textContent = `${perim} ft`;
-    document.getElementById("ds-linked-plot").textContent = `${state.widthFt} × ${state.depthFt} ft (${sqft.toLocaleString()} sq.ft)`;
-  }
-
-  function updateGPSReadout(lat, lng) {
-    document.getElementById("ds-gps").textContent = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
-  }
-
-  function clearGroup(grp) {
-    while (grp.children.length > 0) {
-      grp.remove(grp.children[0]);
-    }
-  }
-
-  // ==========================================================
-  // 8. ANIMATION LOOP (DRONE FLIGHT, ROTORS & GIMBAL CAM)
-  // ==========================================================
-  function animate() {
-    requestAnimationFrame(animate);
-
-    // Spin 4 Drone Rotors
-    const rotorSpeed = state.surveying ? 0.55 : 0.12;
-    rotors.forEach((r, idx) => {
-      r.rotation.y += idx % 2 === 0 ? rotorSpeed : -rotorSpeed;
-    });
-
-    // Animate Simulated Drone Along Flight Grid
-    if (state.surveying && flightWaypoints.length > 1) {
-      const from = flightWaypoints[waypointIdx];
-      const to = flightWaypoints[waypointIdx + 1];
-      waypointT += 0.015;
-
-      if (waypointT >= 1) {
-        waypointT = 0;
-        waypointIdx++;
-        if (waypointIdx >= flightWaypoints.length - 1) {
-          state.surveyProgress = 100;
-          document.getElementById("ds-progress-bar").style.width = "100%";
-          document.getElementById("ds-progress-text").textContent = "100% (Complete)";
-          stopSurvey(true);
-          return;
+      elements.forEach((el) => {
+        const tags = el.tags || {};
+        // Draw detected existing buildings in red on the map
+        if (tags.building && el.geometry && restrictedFootprintsLayer) {
+          buildingFound = true;
+          const coords = el.geometry.map((pt) => [pt.lat, pt.lon]);
+          L.polygon(coords, {
+            color: "#ef4444",
+            fillColor: "#dc2626",
+            fillOpacity: 0.45,
+            weight: 2
+          })
+            .bindPopup("⛔ Existing Building — Construction Restricted")
+            .addTo(restrictedFootprintsLayer);
+        } else if (tags.building) {
+          buildingFound = true;
         }
+
+        if (tags.landuse && !restrictedLand) {
+          restrictedLand = tags.landuse;
+        }
+        if (tags.natural && !restrictedLand) {
+          restrictedLand = tags.natural;
+        }
+        if (tags.highway) {
+          majorRoad = true;
+        }
+      });
+
+      if (buildingFound) {
+        return {
+          blocked: true,
+          tag: "Existing Building",
+          reason:
+            "Existing building structure detected on or overlapping this plot (highlighted in red). Select an empty/vacant plot instead."
+        };
+      }
+      if (restrictedLand) {
+        return {
+          blocked: true,
+          tag: restrictedLand,
+          reason: `Restricted land type detected ("${restrictedLand}"). Construction is blocked on farmland, forests, water bodies, and industrial zones.`
+        };
+      }
+      if (majorRoad) {
+        return {
+          blocked: true,
+          tag: "Major Road",
+          reason: "Plot overlaps a primary highway or main road. Move slightly off the road onto an open residential parcel."
+        };
       }
 
-      droneGroup.position.lerpVectors(from, to, waypointT);
-      droneGroup.lookAt(to.x, droneGroup.position.y, to.z);
-
-      state.surveyProgress = Math.round(((waypointIdx + waypointT) / (flightWaypoints.length - 1)) * 100);
-      state.altitude = 12 + Math.sin(Date.now() * 0.004) * 0.25;
-      state.speed = 4.6;
-      state.battery = Math.max(15, 100 - state.surveyProgress * 0.22);
-
-      // Update Live Telemetry DOM
-      document.getElementById("ds-alt").textContent = `${state.altitude.toFixed(1)} m`;
-      document.getElementById("ds-spd").textContent = `${state.speed.toFixed(1)} m/s`;
-      document.getElementById("ds-bat").textContent = `${Math.round(state.battery)}%`;
-      document.getElementById("ds-progress-bar").style.width = `${state.surveyProgress}%`;
-      document.getElementById("ds-progress-text").textContent = `${state.surveyProgress}% (WP ${waypointIdx + 1}/${flightWaypoints.length})`;
-
-      // Sync Simulated Drone Marker on Leaflet Map
-      const simLat = state.lat - droneGroup.position.z / 111320;
-      const simLng = state.lng + droneGroup.position.x / (111320 * Math.cos((state.lat * Math.PI) / 180));
-      updateGPSReadout(simLat, simLng);
-      if (droneMapMarker) droneMapMarker.setLatLng([simLat, simLng]);
-    } else if (droneGroup) {
-      // Gentle hover idle
-      droneGroup.position.y = 12 + Math.sin(Date.now() * 0.0025) * 0.25;
-      document.getElementById("ds-alt").textContent = `${droneGroup.position.y.toFixed(1)} m`;
-      document.getElementById("ds-spd").textContent = "0.0 m/s";
-    }
-
-    if (state.autoOrbit && controls) {
-      controls.autoRotate = true;
-      controls.autoRotateSpeed = 1.6;
-    } else if (controls) {
-      controls.autoRotate = false;
-    }
-
-    if (controls) controls.update();
-    if (renderer && scene && camera) {
-      renderer.render(scene, camera);
-      renderDroneGimbalPreview();
+      return { blocked: false };
+    } catch (_err) {
+      // Graceful fallback if Overpass rate-limits
+      return { blocked: false, offlineFallback: true };
     }
   }
 
-  // Draws Simulated Downward Drone Gimbal Camera Feed into PiP Canvas
-  function renderDroneGimbalPreview() {
-    const pip = document.getElementById("ds-drone-cam-canvas");
-    if (!pip || !droneGroup || !droneCam) return;
-    const ctx = pip.getContext("2d");
+  async function checkNominatimUrbanZone(lat, lng) {
+    try {
+      const res = await fetch(
+        `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=17&addressdetails=1`
+      );
+      if (!res.ok) throw new Error("Nominatim busy");
+      const data = await res.json();
+      const addr = data.address || {};
+      const cls = (data.class || "").toLowerCase();
+      const typ = (data.type || "").toLowerCase();
 
-    // Position gimbal camera directly underneath drone looking down at the land
-    droneCam.position.set(droneGroup.position.x, droneGroup.position.y - 0.6, droneGroup.position.z);
-    droneCam.lookAt(droneGroup.position.x, 0, droneGroup.position.z);
+      // Catch direct building/water/farm hits from Nominatim too
+      if (cls === "building" || ["house", "apartments", "commercial", "retail", "school", "hospital"].includes(typ)) {
+        return {
+          blocked: true,
+          zoneType: "Existing Building",
+          reason: `Existing structure (${data.name || typ}) is located at this exact pin. Please click an empty vacant plot.`
+        };
+      }
 
-    // Lightweight HUD overlay rendered on top of main WebGL frame snapshot
-    ctx.drawImage(renderer.domElement, 0, 0, pip.width, pip.height);
-    ctx.fillStyle = "rgba(2, 6, 23, 0.22)";
-    ctx.fillRect(0, 0, pip.width, pip.height);
+      if (["farmland", "farm", "forest", "wood", "water", "river", "lake", "meadow", "orchard"].includes(typ)) {
+        return {
+          blocked: true,
+          zoneType: "Rural / Natural",
+          reason: `Restricted rural/natural zone ("${typ}") detected. Select an urban residential area.`
+        };
+      }
 
-    // Camera gridlines + telemetry watermark
-    ctx.strokeStyle = "rgba(56, 189, 248, 0.35)";
-    ctx.lineWidth = 1;
+      // Rural restriction: block villages / hamlets that are outside city/town limits
+      const hasUrbanAdmin = Boolean(
+        addr.city || addr.town || addr.suburb || addr.city_district || addr.neighbourhood || addr.municipality
+      );
+      const isRuralAdmin = Boolean(addr.village || addr.hamlet || addr.isolated_dwelling || addr.farm || addr.croft);
+
+      if (isRuralAdmin && !hasUrbanAdmin) {
+        const villageName = addr.village || addr.hamlet || "Rural Village";
+        return {
+          blocked: true,
+          zoneType: "Rural Area",
+          reason: `Rural location detected (${villageName}). BuildSphere3D restricts development to approved urban/town residential zones.`
+        };
+      }
+
+      if (!hasUrbanAdmin && !addr.road) {
+        return {
+          blocked: true,
+          zoneType: "Undeveloped Rural",
+          reason: "Unmapped rural/remote terrain without urban road access. Choose a city or town residential locality."
+        };
+      }
+
+      const cityLabel = addr.suburb || addr.neighbourhood || addr.city || addr.town || "Urban Zone";
+      return { blocked: false, zoneType: cityLabel };
+    } catch (_err) {
+      return { blocked: false, zoneType: "Urban (Unverified)" };
+    }
+  }
+
+  // =========================================================================
+  // 3. PLOT BOUNDARY, POLYGON DRAWING & SIMULATED DRONE FLIGHT ON MAP
+  // =========================================================================
+  function getPlotBounds(lat, lng) {
+    const wM = state.widthFt * FT_TO_M;
+    const dM = state.depthFt * FT_TO_M;
+    const dLat = dM / 2 / 111320;
+    const dLng = wM / 2 / (111320 * Math.cos((lat * Math.PI) / 180));
+    return {
+      minLat: lat - dLat,
+      maxLat: lat + dLat,
+      minLng: lng - dLng,
+      maxLng: lng + dLng
+    };
+  }
+
+  function drawPlotBox(colorHex) {
+    if (!state.map || state.lat === null) return;
+    if (plotRectLayer) state.map.removeLayer(plotRectLayer);
+
+    const b = getPlotBounds(state.lat, state.lng);
+    plotRectLayer = L.rectangle(
+      [
+        [b.minLat, b.minLng],
+        [b.maxLat, b.maxLng]
+      ],
+      {
+        color: colorHex,
+        fillColor: colorHex,
+        fillOpacity: 0.24,
+        weight: 2.5
+      }
+    ).addTo(state.map);
+  }
+
+  function drawFlightGrid() {
+    if (!state.map || state.lat === null) return;
+    if (flightGridLayer) state.map.removeLayer(flightGridLayer);
+
+    const b = getPlotBounds(state.lat, state.lng);
+    waypoints = [];
+    const strips = 5;
+
+    for (let i = 0; i <= strips; i++) {
+      const frac = i / strips;
+      const rowLat = b.minLat + frac * (b.maxLat - b.minLat);
+      if (i % 2 === 0) {
+        waypoints.push([rowLat, b.minLng], [rowLat, b.maxLng]);
+      } else {
+        waypoints.push([rowLat, b.maxLng], [rowLat, b.minLng]);
+      }
+    }
+
+    flightGridLayer = L.polyline(waypoints, {
+      color: "#38bdf8",
+      weight: 2,
+      dashArray: "5 5",
+      opacity: 0.9
+    }).addTo(state.map);
+  }
+
+  function createDroneIcon() {
+    return L.divIcon({
+      className: "dm-drone-icon",
+      iconSize: [38, 38],
+      iconAnchor: [19, 19],
+      html: `
+        <svg viewBox="0 0 64 64" width="38" height="38">
+          <line x1="14" y1="14" x2="50" y2="50" stroke="#e2e8f0" stroke-width="4" stroke-linecap="round"/>
+          <line x1="50" y1="14" x2="14" y2="50" stroke="#e2e8f0" stroke-width="4" stroke-linecap="round"/>
+          <rect x="24" y="21" width="16" height="22" rx="5" fill="#0f172a" stroke="#38bdf8" stroke-width="2.5"/>
+          <circle cx="32" cy="32" r="4" fill="#38bdf8"/>
+          <circle class="dm-drone-rotor" cx="14" cy="14" r="9" fill="rgba(56,189,248,0.28)" stroke="#38bdf8" stroke-width="2" stroke-dasharray="6 4"/>
+          <circle class="dm-drone-rotor" cx="50" cy="14" r="9" fill="rgba(56,189,248,0.28)" stroke="#38bdf8" stroke-width="2" stroke-dasharray="6 4"/>
+          <circle class="dm-drone-rotor" cx="14" cy="50" r="9" fill="rgba(56,189,248,0.28)" stroke="#34d399" stroke-width="2" stroke-dasharray="6 4"/>
+          <circle class="dm-drone-rotor" cx="50" cy="50" r="9" fill="rgba(56,189,248,0.28)" stroke="#34d399" stroke-width="2" stroke-dasharray="6 4"/>
+        </svg>
+      `
+    });
+  }
+
+  function startDroneSurvey() {
+    if (!state.siteAllowed || !state.map || waypoints.length < 2) return;
+    stopDroneSurvey();
+
+    state.surveying = true;
+    state.surveyPct = 0;
+    wpIndex = 0;
+
+    const badge = document.getElementById("dm-sim-badge");
+    if (badge) {
+      badge.textContent = "SIM • FLYING";
+      badge.className = "dm-badge-active";
+    }
+    document.getElementById("dm-start-btn").disabled = true;
+    document.getElementById("dm-stop-btn").disabled = false;
+
+    // Place Drone Marker & Scanning Footprint Box on Google Satellite Map
+    droneMarker = L.marker(waypoints[0], { icon: createDroneIcon(), zIndexOffset: 1000 }).addTo(state.map);
+    scanFootprintLayer = L.circle(waypoints[0], {
+      radius: 4.5,
+      color: "#38bdf8",
+      fillColor: "#38bdf8",
+      fillOpacity: 0.22,
+      weight: 1.5
+    }).addTo(state.map);
+
+    let subStep = 0;
+    const stepsPerLeg = 14;
+
+    state.surveyTimer = setInterval(() => {
+      if (!state.surveying || wpIndex >= waypoints.length - 1) {
+        finishDroneSurvey();
+        return;
+      }
+
+      const [lat1, lng1] = waypoints[wpIndex];
+      const [lat2, lng2] = waypoints[wpIndex + 1];
+      const t = subStep / stepsPerLeg;
+      const curLat = lat1 + (lat2 - lat1) * t;
+      const curLng = lng1 + (lng2 - lng1) * t;
+
+      droneMarker.setLatLng([curLat, curLng]);
+      scanFootprintLayer.setLatLng([curLat, curLng]);
+
+      const totalSteps = (waypoints.length - 1) * stepsPerLeg;
+      const doneSteps = wpIndex * stepsPerLeg + subStep;
+      state.surveyPct = Math.min(100, Math.round((doneSteps / totalSteps) * 100));
+      state.battery = Math.max(20, 100 - Math.round(state.surveyPct * 0.18));
+
+      const simAlt = (18 + Math.sin(doneSteps * 0.25) * 0.6).toFixed(1);
+      updateHUDTelemetry(simAlt, "4.8", state.battery, `${curLat.toFixed(5)}, ${curLng.toFixed(5)}`);
+      setProgress(state.surveyPct);
+
+      subStep++;
+      if (subStep > stepsPerLeg) {
+        subStep = 0;
+        wpIndex++;
+      }
+    }, 95);
+  }
+
+  function finishDroneSurvey() {
+    setProgress(100);
+    stopDroneSurvey();
+    const badge = document.getElementById("dm-sim-badge");
+    if (badge) {
+      badge.textContent = "SURVEY DONE";
+      badge.className = "dm-badge-active";
+    }
+    setZoneBanner(
+      "allowed",
+      "✅ DRONE SURVEY COMPLETE — READY FOR 3D HOUSE",
+      `Plot (${state.widthFt}×${state.depthFt} ft) verified & scanned. Click "Generate 3D House on Surveyed Land" to open the 10-Design 3D Studio.`
+    );
+  }
+
+  function stopDroneSurvey() {
+    state.surveying = false;
+    if (state.surveyTimer) {
+      clearInterval(state.surveyTimer);
+      state.surveyTimer = null;
+    }
+    const startBtn = document.getElementById("dm-start-btn");
+    const stopBtn = document.getElementById("dm-stop-btn");
+    if (startBtn) startBtn.disabled = !state.siteAllowed;
+    if (stopBtn) stopBtn.disabled = true;
+
+    const badge = document.getElementById("dm-sim-badge");
+    if (badge && badge.textContent === "SIM • FLYING") {
+      badge.textContent = "SIMULATED";
+      badge.className = "dm-badge-idle";
+    }
+  }
+
+  function handlePolygonClick(latlng) {
+    state.polyPts.push([latlng.lat, latlng.lng]);
+    if (customPolyLayer) state.map.removeLayer(customPolyLayer);
+    customPolyLayer = L.polygon(state.polyPts, {
+      color: "#38bdf8",
+      fillColor: "#2563eb",
+      fillOpacity: 0.22,
+      weight: 2
+    }).addTo(state.map);
+
+    if (state.polyPts.length >= 4) {
+      // Auto-complete 4-corner boundary and validate center
+      const avgLat = state.polyPts.reduce((s, p) => s + p[0], 0) / state.polyPts.length;
+      const avgLng = state.polyPts.reduce((s, p) => s + p[1], 0) / state.polyPts.length;
+      state.drawingPoly = false;
+      const drawBtn = document.getElementById("dm-draw-poly-btn");
+      if (drawBtn) drawBtn.textContent = "Draw Boundary";
+      selectAndValidateSite(avgLat, avgLng);
+    }
+  }
+
+  function captureSimulatedAerialShot() {
+    if (!state.siteAllowed) return;
+    // Generate crisp simulated aerial telemetry snapshot image
+    const canvas = document.createElement("canvas");
+    canvas.width = 240;
+    canvas.height = 140;
+    const ctx = canvas.getContext("2d");
+
+    ctx.fillStyle = "#0f172a";
+    ctx.fillRect(0, 0, 240, 140);
+    ctx.strokeStyle = "#10b981";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(42, 26, 156, 84);
+
+    // Crosshair & telemetry metadata
+    ctx.strokeStyle = "rgba(56, 189, 248, 0.5)";
     ctx.beginPath();
-    ctx.moveTo(pip.width / 3, 0); ctx.lineTo(pip.width / 3, pip.height);
-    ctx.moveTo((2 * pip.width) / 3, 0); ctx.lineTo((2 * pip.width) / 3, pip.height);
-    ctx.moveTo(0, pip.height / 2); ctx.lineTo(pip.width, pip.height / 2);
+    ctx.moveTo(120, 10); ctx.lineTo(120, 130);
+    ctx.moveTo(10, 70); ctx.lineTo(230, 70);
     ctx.stroke();
 
     ctx.fillStyle = "#38bdf8";
+    ctx.font = "bold 11px monospace";
+    ctx.fillText(`SIM AERIAL • ${state.widthFt}x${state.depthFt}ft`, 10, 18);
+    ctx.fillStyle = "#a7f3d0";
     ctx.font = "10px monospace";
-    ctx.fillText(`ALT ${state.altitude.toFixed(1)}m  ${state.surveying ? "SCANNING" : "HOVER"}`, 6, pip.height - 6);
+    ctx.fillText(`GPS ${state.lat.toFixed(4)}, ${state.lng.toFixed(4)}`, 10, 130);
+
+    addThumbnail(canvas.toDataURL("image/png"), "SIM Aerial");
+  }
+
+  function addThumbnail(src, altText) {
+    const wrap = document.getElementById("dm-thumbs");
+    if (!wrap) return;
+    const div = document.createElement("div");
+    div.className = "dm-thumb-item";
+    div.innerHTML = `<img src="${src}" alt="${altText}" />`;
+    wrap.prepend(div);
+  }
+
+  // =========================================================================
+  // 4. TRANSFER SURVEYED PLOT DIRECTLY TO EXISTING 10-MODEL 3D HOUSE STUDIO
+  // =========================================================================
+  function launchExisting3DHouseStudio() {
+    if (!state.siteAllowed) {
+      alert(state.blockReason || "Please select an approved vacant urban plot first.");
+      return;
+    }
+
+    stopDroneSurvey();
+
+    // Sync surveyed plot dimensions into the existing #cfg-plot-size dropdown in #form-modal
+    const plotDropdown = document.getElementById("cfg-plot-size");
+    if (plotDropdown) {
+      plotDropdown.value = state.plotKey;
+    }
+
+    // Trigger the existing app.js "Lock Plot & Enter Specifications" flow
+    const confirmBtn = document.getElementById("btn-confirm-site");
+    if (confirmBtn) {
+      confirmBtn.click();
+    }
+  }
+
+  // =========================================================================
+  // 5. UI EVENT WIRING & ENFORCING BLOCK ON #btn-confirm-site
+  // =========================================================================
+  function initUI() {
+    // Capture-phase guard on #btn-confirm-site so app.js NEVER builds on existing buildings or rural land
+    const confirmBtn = document.getElementById("btn-confirm-site");
+    if (confirmBtn) {
+      confirmBtn.addEventListener(
+        "click",
+        (e) => {
+          if (!state.siteAllowed) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            alert(
+              state.siteChecked
+                ? `Construction Restricted:\n${state.blockReason}`
+                : "Please click a vacant urban plot on the map first so BuildSphere3D can verify no existing building or rural restriction blocks it."
+            );
+          }
+        },
+        true
+      );
+    }
+
+    // Toggle Drone HUD button in map top bar
+    const toggleBtn = document.getElementById("btn-toggle-drone-hud");
+    const hud = document.getElementById("drone-map-hud");
+    if (toggleBtn && hud) {
+      toggleBtn.addEventListener("click", () => hud.classList.toggle("dm-hidden"));
+    }
+
+    // Plot dimension chips
+    document.querySelectorAll(".dm-chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        document.querySelectorAll(".dm-chip").forEach((c) => c.classList.remove("active"));
+        chip.classList.add("active");
+        state.plotKey = chip.dataset.size;
+        state.widthFt = parseInt(chip.dataset.w, 10);
+        state.depthFt = parseInt(chip.dataset.d, 10);
+        setText("dm-area", `${(state.widthFt * state.depthFt).toLocaleString()} sq.ft`);
+
+        if (state.lat !== null && state.lng !== null) {
+          selectAndValidateSite(state.lat, state.lng);
+        }
+      });
+    });
+
+    // Draw custom 4-corner polygon boundary on Google Satellite Map
+    const drawBtn = document.getElementById("dm-draw-poly-btn");
+    if (drawBtn) {
+      drawBtn.addEventListener("click", () => {
+        state.drawingPoly = !state.drawingPoly;
+        state.polyPts = [];
+        if (customPolyLayer && state.map) state.map.removeLayer(customPolyLayer);
+        drawBtn.textContent = state.drawingPoly ? "Click 4 Corners on Map" : "Draw Boundary";
+      });
+    }
+
+    // Recheck site button
+    const recheckBtn = document.getElementById("dm-recheck-btn");
+    if (recheckBtn) {
+      recheckBtn.addEventListener("click", () => {
+        if (state.lat !== null && state.lng !== null) {
+          selectAndValidateSite(state.lat, state.lng);
+        } else if (state.map) {
+          const c = state.map.getCenter();
+          selectAndValidateSite(c.lat, c.lng);
+        }
+      });
+    }
+
+    // Drone mission buttons
+    document.getElementById("dm-start-btn")?.addEventListener("click", startDroneSurvey);
+    document.getElementById("dm-stop-btn")?.addEventListener("click", stopDroneSurvey);
+    document.getElementById("dm-snap-btn")?.addEventListener("click", captureSimulatedAerialShot);
+    document.getElementById("dm-generate-3d-btn")?.addEventListener("click", launchExisting3DHouseStudio);
+
+    // Upload real drone aerial photos
+    document.getElementById("dm-upload-input")?.addEventListener("change", (e) => {
+      Array.from(e.target.files || []).forEach((file) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => addThumbnail(ev.target.result, file.name);
+        reader.readAsDataURL(file);
+      });
+    });
+
+    updateActionLocks();
+  }
+
+  function updateActionLocks() {
+    const allowed = state.siteAllowed;
+    const startBtn = document.getElementById("dm-start-btn");
+    const snapBtn = document.getElementById("dm-snap-btn");
+    const genBtn = document.getElementById("dm-generate-3d-btn");
+    const confirmBtn = document.getElementById("btn-confirm-site");
+
+    if (startBtn) startBtn.disabled = !allowed || state.surveying;
+    if (snapBtn) snapBtn.disabled = !allowed;
+    if (genBtn) genBtn.disabled = !allowed;
+    if (confirmBtn) confirmBtn.classList.toggle("dm-locked-blocked", !allowed);
+  }
+
+  function setZoneBanner(type, title, reason) {
+    const box = document.getElementById("dm-zone-banner");
+    const t = document.getElementById("dm-zone-title");
+    const r = document.getElementById("dm-zone-reason");
+    if (!box) return;
+    box.className = `dm-zone dm-zone-${type}`;
+    if (t) t.textContent = title;
+    if (r) r.textContent = reason;
+  }
+
+  function updateHUDTelemetry(alt, spd, bat, gps) {
+    setText("dm-alt", `${alt} m`);
+    setText("dm-spd", `${spd} m/s`);
+    setText("dm-bat", `${bat}%`);
+    setText("dm-gps", gps);
+  }
+
+  function setProgress(pct) {
+    setText("dm-progress-pct", `${pct}%`);
+    const fill = document.getElementById("dm-progress-fill");
+    if (fill) fill.style.width = `${pct}%`;
+  }
+
+  function setText(id, val) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = val;
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initModule);
+    document.addEventListener("DOMContentLoaded", initUI);
   } else {
-    initModule();
+    initUI();
   }
 })();
