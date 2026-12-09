@@ -1,0 +1,913 @@
+ <!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BuildSphere 3D | Professional Architectural, Civil & Electrical Studio</title>
+
+  <!-- Fonts & Icons -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <!-- Leaflet GIS Map Engine CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+  <!-- Main Stylesheet -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- ======================================================================
+       VIEW 1: BUILDSPHERE 3D LOGIN / CREATE ACCOUNT OVERLAY
+       ====================================================================== -->
+  <div id="auth-overlay" class="bs-auth-overlay">
+    <div class="bs-auth-card">
+      <h2 class="bs-title">BuildSphere 3D</h2>
+
+      <!-- Mode Switch Tabs -->
+      <div class="bs-tabs">
+        <button type="button" id="bs-tab-login" class="bs-tab active">Login</button>
+        <button type="button" id="bs-tab-create" class="bs-tab">Create Account</button>
+      </div>
+
+      <!-- LOGIN VIEW -->
+      <form id="bs-login-form" class="bs-form">
+        <div class="bs-field">
+          <label for="bs-login-user">Username</label>
+          <input type="text" id="bs-login-user" placeholder="Enter username" autocomplete="username" />
+        </div>
+
+        <div class="bs-field">
+          <label for="bs-login-pass">Password</label>
+          <div class="bs-pass-wrap">
+            <input type="password" id="bs-login-pass" placeholder="Enter password" autocomplete="current-password" />
+            <button type="button" class="bs-eye-btn" data-target="bs-login-pass">Show</button>
+          </div>
+        </div>
+
+        <p id="bs-login-msg" class="bs-auth-msg"></p>
+        <button type="submit" class="bs-btn-primary">Login</button>
+      </form>
+
+      <!-- CREATE ACCOUNT VIEW -->
+      <form id="bs-create-form" class="bs-form hidden">
+        <div class="bs-field">
+          <label for="bs-create-user">Username</label>
+          <input type="text" id="bs-create-user" placeholder="Choose any username" autocomplete="off" />
+        </div>
+
+        <div class="bs-field">
+          <label for="bs-create-pass">Password</label>
+          <div class="bs-pass-wrap">
+            <input type="password" id="bs-create-pass" placeholder="Choose any password" autocomplete="new-password" />
+            <button type="button" class="bs-eye-btn" data-target="bs-create-pass">Show</button>
+          </div>
+        </div>
+
+        <p id="bs-create-msg" class="bs-auth-msg"></p>
+        <button type="submit" class="bs-btn-primary">Create Account</button>
+      </form>
+    </div>
+  </div>
+
+  <style>
+    .bs-auth-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: radial-gradient(circle at top, #0f172a, #020617 75%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      font-family: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+    }
+    .bs-auth-overlay.hidden,
+    .bs-form.hidden {
+      display: none !important;
+    }
+
+    .bs-auth-card {
+      width: 100%;
+      max-width: 390px;
+      padding: 30px 28px;
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid #1e293b;
+      border-radius: 14px;
+      box-shadow: 0 20px 55px rgba(0, 0, 0, 0.65);
+    }
+    .bs-title {
+      margin: 0 0 20px;
+      text-align: center;
+      font-size: 1.5rem;
+      color: #38bdf8;
+      letter-spacing: 0.03em;
+    }
+
+    .bs-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: #1e293b;
+      padding: 4px;
+      border-radius: 10px;
+      margin-bottom: 22px;
+    }
+    .bs-tab {
+      padding: 9px;
+      border: none;
+      border-radius: 7px;
+      background: transparent;
+      color: #94a3b8;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .bs-tab.active {
+      background: #0284c7;
+      color: #ffffff;
+    }
+
+    .bs-field {
+      margin-bottom: 15px;
+    }
+    .bs-field label {
+      display: block;
+      font-size: 0.82rem;
+      color: #cbd5e1;
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+    .bs-field input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 11px 12px;
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      font-size: 0.94rem;
+      outline: none;
+    }
+    .bs-field input:focus {
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.15);
+    }
+
+    .bs-pass-wrap {
+      position: relative;
+    }
+    .bs-pass-wrap input {
+      padding-right: 58px;
+    }
+    .bs-eye-btn {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      color: #38bdf8;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .bs-auth-msg {
+      min-height: 18px;
+      margin: 4px 0 14px;
+      font-size: 0.84rem;
+      font-weight: 500;
+    }
+    .bs-auth-msg.error {
+      color: #f87171;
+    }
+    .bs-auth-msg.success {
+      color: #4ade80;
+    }
+
+    .bs-btn-primary {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      color: #ffffff;
+      font-size: 0.96rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .bs-btn-primary:hover {
+      opacity: 0.92;
+    }
+  </style>
+
+  <!-- ======================================================================
+       VIEW 2: MODE SELECTION HUB (3 PIPELINES)
+       ====================================================================== -->
+  <div id="hub-view">
+    <div class="top-nav">
+      <div class="brand"><i class="fa-solid fa-cube"></i> BuildSphere <span>3D</span></div>
+      <div class="user-pill"><i class="fa-solid fa-circle-user"></i> Architect Studio</div>
+    </div>
+
+    <div class="hub-container">
+      <div class="hub-header">
+        <h1>Select Engineering Pipeline</h1>
+        <p>Choose an environment to construct 3D villas, estimate civil structures, or plan building services</p>
+      </div>
+
+      <div class="hub-grid">
+        <!-- PIPELINE 1: REAL-WORLD 3D HOUSE DEVELOPMENT -->
+        <div class="hub-card primary-card" id="btn-mode-realworld">
+          <div class="card-tag">Pipeline 1</div>
+          <div class="card-icon"><i class="fa-solid fa-map-location-dot"></i></div>
+          <h3>Real World 3D House Development</h3>
+          <p>Tag real Indian parcels via live Google Satellite with free mouse dragging, preview ground/street views, generate modern luxury elevations, and explore with 360° orbit and BGMI FPP controls.</p>
+          <ul class="feature-bullets">
+            <li><i class="fa-solid fa-check"></i> Live Google Hybrid Satellite with Free Mouse Dragging & Panning</li>
+            <li><i class="fa-solid fa-check"></i> Ground / Street View Simulation for Selected Locations</li>
+            <li><i class="fa-solid fa-check"></i> 10 Distinct Contemporary Architectural Duplex Models</li>
+            <li><i class="fa-solid fa-check"></i> Centered 360° Turntable & BGMI FPP Walkthrough</li>
+          </ul>
+          <button type="button" class="hub-btn">Launch Real-World Studio <i class="fa-solid fa-arrow-right"></i></button>
+        </div>
+
+        <!-- PIPELINE 2: CIVIL CONSEQUENCE -->
+        <div class="hub-card civil-card" id="btn-mode-civil">
+          <div class="card-tag civil-tag">Pipeline 2</div>
+          <div class="card-icon civil-icon"><i class="fa-solid fa-trowel-bricks"></i></div>
+          <h3>Civil consequence</h3>
+          <p>Access the complete 250-item Indian Civil Materials Database. Includes Cement, TMT Steel, Sand, Aggregates, Bricks/Blocks, RMC, Tiles, Granite/Marble, Waterproofing, Paints, and Plumbing with realistic product visuals, IS standards, and live BOQ estimation.</p>
+          <ul class="feature-bullets">
+            <li><i class="fa-solid fa-check"></i> 250 Items (UltraTech, Tata Tiscon, Kajaria, Asian Paints)</li>
+            <li><i class="fa-solid fa-check"></i> Product-Specific Vector Illustrations</li>
+            <li><i class="fa-solid fa-check"></i> Live Bill of Quantities (BOQ) Structural Cost Calculator</li>
+            <li><i class="fa-solid fa-check"></i> Bengaluru 2026 Market Rate Bands & IS Compliance</li>
+          </ul>
+          <button type="button" class="hub-btn civil-btn">Open Civil Database <i class="fa-solid fa-arrow-right"></i></button>
+        </div>
+
+        <!-- PIPELINE 3: ELECTRICAL CONSEQUENCE -->
+        <div class="hub-card electrical-card" id="btn-mode-electrical">
+          <div class="card-tag electrical-tag">Pipeline 3</div>
+          <div class="card-icon electrical-icon"><i class="fa-solid fa-bolt-lightning"></i></div>
+          <h3>Information regarding electrical applicance</h3>
+          <p>Browse the verified 100-item electrical catalog featuring market leaders (Havells India Limited, Legrand India, Schneider Electric, Daikin, Bosch, Polycab). Inspect accurate visuals, calculate connected kW load, and filter room-wise.</p>
+          <ul class="feature-bullets">
+            <li><i class="fa-solid fa-check"></i> 100 Components with Corporate Company Names</li>
+            <li><i class="fa-solid fa-check"></i> Dedicated Vector Product Renderings</li>
+            <li><i class="fa-solid fa-check"></i> Real-Time Connected Load (kW) & Cost Estimator (₹)</li>
+            <li><i class="fa-solid fa-check"></i> Room Allocations (Living, Bed, Kitchen, Bath, Study)</li>
+          </ul>
+          <button type="button" class="hub-btn electrical-btn">Open Electrical Database <i class="fa-solid fa-arrow-right"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       VIEW 3: MAIN 3D WORKSPACE
+       ====================================================================== -->
+  <div id="workspace-view" class="view-hidden">
+    <canvas id="webgl-canvas"></canvas>
+
+    <!-- LIVE GOOGLE SATELLITE MAP CONTAINER WITH GROUND VIEW BUTTON -->
+    <div id="map-wrapper" class="map-state-fullscreen">
+      <div class="map-controls-header">
+        <div class="search-bar-wrap">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <input type="text" id="map-search-input" placeholder="Search Indian city, district, or PIN (e.g. Indiranagar Bengaluru, Kalaburagi)...">
+          <button type="button" id="map-search-btn">Locate</button>
+          <button type="button" id="map-gps-btn" title="Use My Current GPS"><i class="fa-solid fa-crosshairs"></i></button>
+        </div>
+
+        <div class="map-pan-tools">
+          <button type="button" class="map-pan-btn" id="btn-pan-left" title="Pan Left"><i class="fa-solid fa-arrow-left"></i></button>
+          <button type="button" class="map-pan-btn" id="btn-pan-right" title="Pan Right"><i class="fa-solid fa-arrow-right"></i></button>
+          <button type="button" class="map-pan-btn" id="btn-pan-up" title="Pan Up"><i class="fa-solid fa-arrow-up"></i></button>
+          <button type="button" class="map-pan-btn" id="btn-pan-down" title="Pan Down"><i class="fa-solid fa-arrow-down"></i></button>
+        </div>
+
+        <div class="map-style-toggle">
+          <button type="button" id="btn-layer-hybrid" class="layer-btn active">Google Hybrid</button>
+          <button type="button" id="btn-layer-sat" class="layer-btn">Satellite Only</button>
+          <button type="button" id="btn-layer-roads" class="layer-btn">Streets</button>
+        </div>
+
+        <!-- Ground / Street View Toggle Button -->
+        <button type="button" class="secondary-btn" id="btn-ground-view" title="Simulate Google Ground / Street View">
+          <i class="fa-solid fa-street-view"></i> Ground View
+        </button>
+        <button type="button" id="btn-confirm-site" class="action-btn-green">
+          <i class="fa-solid fa-draw-polygon"></i> Lock Plot & Enter Specifications
+        </button>
+      </div>
+
+      <div id="leaflet-map"></div>
+
+      <div class="minimap-overlay" id="minimap-click-overlay" title="Click to Expand Fullscreen Google Map">
+        <div class="radar-ping"></div>
+        <div class="expand-prompt"><i class="fa-solid fa-up-right-and-down-left-and-up-right-to-sides"></i> Expand Map</div>
+      </div>
+    </div>
+
+    <!-- GROUND / STREET VIEW SIMULATION MODAL -->
+    <div id="ground-view-modal" class="modal-overlay hidden">
+      <div class="form-modal-card" style="max-width: 860px;">
+        <div class="modal-header">
+          <div>
+            <h2><i class="fa-solid fa-street-view"></i> Google Street View & Ground Perspective Simulator</h2>
+            <p id="ground-modal-location-label">Ground-level eye view at selected site parcel</p>
+          </div>
+          <button type="button" id="btn-close-ground-modal" class="modal-close">&times;</button>
+        </div>
+
+        <div class="detail-modal-body" style="padding: 0; position: relative; height: 440px; background: #0b1325; overflow: hidden;">
+          <!-- Interactive Ground Panorama Container -->
+          <div id="ground-panorama-container" style="width: 100%; height: 100%; position: relative;">
+            <iframe id="google-streetview-iframe" src="" style="width: 100%; height: 100%; border: none;"></iframe>
+          </div>
+          <div style="position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%); background: rgba(15, 23, 42, 0.9); padding: 8px 18px; border-radius: 20px; border: 1px solid var(--accent-cyan); font-size: 0.78rem; color: #38bdf8; font-weight: 700; pointer-events: none; white-space: nowrap;">
+            <i class="fa-solid fa-street-view"></i> Ground Level Street View Perspective Active
+          </div>
+        </div>
+
+        <div class="modal-footer-action" style="display: flex; justify-content: space-between; align-items: center;">
+          <span style="font-size: 0.78rem; color: var(--text-muted);">Confirm neighborhood street setting before proceeding to construction</span>
+          <button type="button" class="action-btn-green" id="btn-proceed-from-ground">Proceed to House Planning <i class="fa-solid fa-arrow-right"></i></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- FPP RETICLE & BANNER -->
+    <div id="fpp-crosshair" class="hidden">
+      <div class="crosshair-center"></div>
+      <div class="crosshair-bar top"></div>
+      <div class="crosshair-bar bottom"></div>
+      <div class="crosshair-line left"></div>
+      <div class="crosshair-line right"></div>
+    </div>
+
+    <div id="fpp-banner" class="hidden">
+      <div class="fpp-pill"><span class="rec-dot"></span> FIRST-PERSON WALKTHROUGH ACTIVE</div>
+      <div class="fpp-keys">
+        <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move</span>
+        <span><i class="fa-solid fa-computer-mouse"></i> Look 360°</span>
+        <button type="button" id="btn-exit-fpp">Exit Walkthrough (ESC)</button>
+      </div>
+    </div>
+
+    <!-- TOP FLOATING TOOLBAR -->
+    <div class="floating-header">
+      <div class="project-indicator">
+        <span class="status-dot"></span>
+        <span>BuildSphere3D Studio</span>
+      </div>
+
+      <button type="button" class="gold-action-btn" id="btn-cycle-house">
+        <i class="fa-solid fa-shuffle"></i>
+        <span id="label-house-model">Change House Model: #1 of 10</span>
+      </button>
+
+      <button type="button" class="secondary-btn" id="btn-open-form"><i class="fa-solid fa-sliders"></i> Edit Specs</button>
+      <button type="button" class="secondary-btn" id="btn-switch-to-civil"><i class="fa-solid fa-trowel-bricks"></i> Civil Consequence</button>
+      <button type="button" class="secondary-btn" id="btn-switch-to-electrical"><i class="fa-solid fa-bolt"></i> Electrical Hub</button>
+      <button type="button" class="secondary-btn" id="btn-back-hub"><i class="fa-solid fa-house"></i> Hub</button>
+    </div>
+
+    <!-- 360° CAMERA & VIEW HUD -->
+    <div class="camera-hud-bar" id="standard-camera-hud">
+      <button type="button" id="btn-enter-fpp" class="cam-hud-btn fpp-action-btn">
+        <i class="fa-solid fa-person-walking"></i>
+        <span>Enter BGMI FPP</span>
+      </button>
+
+      <button type="button" id="btn-toggle-orbit" class="cam-hud-btn">
+        <i class="fa-solid fa-arrows-rotate"></i>
+        <span id="label-auto-orbit">Auto 360°: OFF</span>
+      </button>
+
+      <div class="camera-angle-presets">
+        <button type="button" class="angle-btn active" id="btn-view-front">Front (0°)</button>
+        <button type="button" class="angle-btn" id="btn-view-right">Right (90°)</button>
+        <button type="button" class="angle-btn" id="btn-view-rear">Rear (180°)</button>
+        <button type="button" class="angle-btn" id="btn-view-left">Left (270°)</button>
+        <button type="button" class="angle-btn" id="btn-view-iso">Isometric (45°)</button>
+        <button type="button" class="angle-btn" id="btn-view-top">Top View (90°)</button>
+      </div>
+    </div>
+
+    <!-- HOUSE SPECIFICATIONS MODAL -->
+    <div id="form-modal" class="modal-overlay hidden">
+      <div class="form-modal-card">
+        <div class="modal-header">
+          <div>
+            <h2><i class="fa-solid fa-compass-drafting"></i> House Planning & Architectural Specifications</h2>
+            <p>Enter your design specifications. The 3D house will construct automatically upon submission.</p>
+          </div>
+          <button type="button" id="btn-close-form" class="modal-close">&times;</button>
+        </div>
+
+        <form id="requirements-form">
+          <div class="form-grid-layout">
+            <div class="field">
+              <label>Plot Dimensions</label>
+              <select id="cfg-plot-size">
+                <option value="30x40">30 × 40 ft (1,200 sq.ft - Compact Urban)</option>
+                <option value="30x50">30 × 50 ft (1,500 sq.ft - Modern Villa)</option>
+                <option value="40x60" selected>40 × 60 ft (2,400 sq.ft - Luxury Estate)</option>
+                <option value="50x80">50 × 80 ft (4,000 sq.ft - Mansion)</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label>Number of Floors</label>
+              <select id="cfg-floors">
+                <option value="2" selected>G + 1 Duplex Residence (2 Floors)</option>
+                <option value="3">G + 2 Triplex Residence (3 Floors)</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label>Bedroom Layout (BHK)</label>
+              <select id="cfg-bhk">
+                <option value="2">2 BHK (Master + Guest Suite)</option>
+                <option value="3" selected>3 BHK (Master + Kids + Guest Room)</option>
+                <option value="4">4 BHK (Master + 2 Bedrooms + Guest Suite)</option>
+                <option value="5">5 BHK Luxury Villa</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label>Bathroom Configuration</label>
+              <select id="cfg-bath">
+                <option value="all-attached" selected>All Attached En-Suite Bathrooms</option>
+                <option value="separate">Attached Bathrooms + Common Powder Room</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label>Parking Requirement</label>
+              <select id="cfg-parking">
+                <option value="single" selected>Single Covered Carport Portico</option>
+                <option value="double">Double Covered Carport Portico</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label>Architectural Elevation Style</label>
+              <select id="cfg-style">
+                <option value="0" selected>Model #1: Dark Granite Portal & Teak Louvers (Duplex)</option>
+                <option value="1">Model #2: Modern Duplex with L-Frame & Wood Accent Bay</option>
+                <option value="2">Model #3: Double-Cantilever Pure White Luxury Villa</option>
+                <option value="3">Model #4: Modern Tropical Flat-Pitch Residence with Stone Columns</option>
+                <option value="4">Model #5: Minimalist Cubic Duplex with Floating Balconies</option>
+                <option value="5">Model #6: Asymmetric Luxury Duplex with Glass Curtain Wall</option>
+                <option value="6">Model #7: Stepped Multi-Tier Terrace Villa with Pergola</option>
+                <option value="7">Model #8: Modern Zen Cedar-Slat Duplex Residence</option>
+                <option value="8">Model #9: Urban Contemporary Villa with Steel Canopy & Loft Glazing</option>
+                <option value="9">Model #10: Curved-Corner Panoramic Luxury Estate</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="modal-footer-action">
+            <button type="submit" class="submit-generate-btn">
+              <i class="fa-solid fa-wand-magic-sparkles"></i> Construct & Generate 3D House
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       VIEW 4: CIVIL CONSEQUENCE (250 MATERIALS & BOQ)
+       ====================================================================== -->
+  <div id="civil-view" class="view-hidden">
+    <div class="civil-navbar">
+      <div class="civil-brand">
+        <i class="fa-solid fa-trowel-bricks"></i>
+        <div>
+          <h3>BuildSphere3D: Civil Materials Database & BOQ Engine</h3>
+          <span>250 Items • 11 Standard Categories • Bengaluru 2026 Reference Pricing</span>
+        </div>
+      </div>
+
+      <div class="civil-header-stats">
+        <div class="stat-pill"><i class="fa-solid fa-cubes"></i> <span id="stat-civil-count">0</span> Materials in BOQ</div>
+        <div class="stat-pill highlight"><i class="fa-solid fa-calculator"></i> Est. Civil Sum: ₹<span id="stat-civil-total">0</span></div>
+        <button type="button" class="action-btn-green" id="btn-open-boq-calculator"><i class="fa-solid fa-file-invoice-dollar"></i> Generate BOQ Estimate</button>
+      </div>
+
+      <div class="civil-nav-buttons">
+        <button type="button" class="secondary-btn" id="btn-switch-to-elec-from-civil"><i class="fa-solid fa-bolt"></i> Electrical Hub</button>
+        <button type="button" class="secondary-btn" id="btn-open-blueprint-gallery-from-civil"><i class="fa-solid fa-images"></i> House Blueprints</button>
+        <button type="button" class="secondary-btn" id="btn-back-hub-from-civil"><i class="fa-solid fa-house"></i> Hub</button>
+      </div>
+    </div>
+
+    <div class="civil-layout-body">
+      <aside class="civil-sidebar">
+        <div class="sidebar-search-box">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <input type="text" id="civil-search-input" placeholder="Search material, brand, grade, IS...">
+        </div>
+
+        <div class="filter-group-header">FILTER BY PROMINENT BRAND</div>
+        <select id="civil-brand-filter" class="brand-select-dropdown">
+          <option value="all">All Manufacturers / Brands</option>
+          <option value="UltraTech">UltraTech Cement & Blocks</option>
+          <option value="ACC">ACC Limited / Ready Mix</option>
+          <option value="Ambuja">Ambuja Cements</option>
+          <option value="Tata Tiscon">Tata Tiscon TMT Steel</option>
+          <option value="JSW NeoSteel">JSW NeoSteel / JSW Cement</option>
+          <option value="SAIL">SAIL SeQR TMT</option>
+          <option value="Jindal Panther">Jindal Panther TMT</option>
+          <option value="Magicrete">Magicrete AAC Blocks</option>
+          <option value="Kajaria">Kajaria Ceramics (Tiles)</option>
+          <option value="Dr. Fixit">Dr. Fixit / Pidilite (Waterproofing)</option>
+          <option value="Asian Paints">Asian Paints Limited</option>
+          <option value="Astral">Astral Pipes (Plumbing)</option>
+          <option value="Local Stone Supplier">Granite & Marble Suppliers</option>
+        </select>
+
+        <div class="filter-group-header" style="margin-top: 18px;">CATEGORIES (1–250)</div>
+        <div class="category-filter-list">
+          <button type="button" class="civil-cat-btn active" data-category="all">
+            <span><i class="fa-solid fa-layer-group"></i> All 250 Civil Materials</span>
+            <span class="count-tag">250</span>
+          </button>
+          <button type="button" class="civil-cat-btn" data-category="Cement">
+            <span><i class="fa-solid fa-bag-shopping"></i> 1. Cement (OPC 53/43, PPC)</span>
+            <span class="count-tag">24</span>
+          </button>
+          <button type="button" class="civil-cat-btn" data-category="TMT Steel">
+            <span><i class="fa-solid fa-bars"></i> 2. TMT Steel (Fe500D, Fe550D)</span>
+            <span class="count-tag">27</span>
+          </button>
+          <button type="button" class="civil-cat-btn" data-category="Sand">
+            <span><i class="fa-solid fa-mountain"></i> 3. Sand (M-Sand, River, P-Sand)</span>
+            <span class="count-tag">10</span>
+          </button>
+          <button type="button" class="civil-cat-btn" data-category="Aggregates">
+            <span><i class="fa-solid fa-gem"></i> 4. Aggregates (10mm, 20mm, 40mm)</span>
+            <span class="count-tag">18</span>
+          </button>
+          <button type="button" class="civil-cat-btn" data-category="Bricks & Blocks">
+            <span><i class="fa-solid fa-cubes"></i> 5. Bricks & Blocks (AAC, Clay)</span>
+            <span class="count-tag">48</span>
+          </button>
+          <button type="button" class="civil-cat-btn" data-category="Concrete / RMC">
+            <span><i class="fa-solid fa-truck-monster"></i> 6. Ready-Mix Concrete (M20-M30)</span>
+            <span class="count-tag">18</span>
+          </button>
+          <button type="button" class="civil-cat-btn" data-category="Tiles">
+            <span><i class="fa-solid fa-border-all"></i> 7. Tiles & Flooring (Vitrified)</span>
+            <span class="count-tag">24</span>
+          </button>
+          <button type="button" class="civil-cat-btn" data-category="Granite & Marble">
+            <span><i class="fa-solid fa-square"></i> 8. Granite & Marble (Natural Stone)</span>
+            <span class="count-tag">18</span>
+          </button>
+          <button type="button" class="civil-cat-btn" data-category="Waterproofing">
+            <span><i class="fa-solid fa-shield-halved"></i> 9. Waterproofing (Polymer, Roof)</span>
+            <span class="count-tag">15</span>
+          </button>
+          <button type="button" class="civil-cat-btn" data-category="Paints">
+            <span><i class="fa-solid fa-paint-roller"></i> 10. Paints (Emulsions & Primers)</span>
+            <span class="count-tag">24</span>
+          </button>
+          <button type="button" class="civil-cat-btn" data-category="Plumbing">
+            <span><i class="fa-solid fa-faucet-drip"></i> 11. Plumbing (CPVC & UPVC)</span>
+            <span class="count-tag">24</span>
+          </button>
+        </div>
+
+        <div class="filter-group-header" style="margin-top: 20px;">STRUCTURAL PACKAGES</div>
+        <div class="room-presets-list">
+          <button type="button" class="civil-preset-btn" data-preset="rcc"><i class="fa-solid fa-building-columns"></i> Structural RCC Framework</button>
+          <button type="button" class="civil-preset-btn" data-preset="masonry"><i class="fa-solid fa-cubes-stacked"></i> Masonry & AAC Wall Envelope</button>
+          <button type="button" class="civil-preset-btn" data-preset="finishing"><i class="fa-solid fa-brush"></i> Flooring & Facade Finishes</button>
+          <button type="button" class="civil-preset-btn" data-preset="waterproofing"><i class="fa-solid fa-umbrella"></i> Complete Waterproofing Pack</button>
+        </div>
+      </aside>
+
+      <main class="civil-main-content">
+        <div class="catalog-toolbar">
+          <div class="results-caption" id="civil-results-count">Showing 250 materials with company imagery</div>
+          <div style="display: flex; gap: 8px;">
+            <button type="button" class="action-btn-green" id="btn-quick-auto-boq"><i class="fa-solid fa-calculator"></i> Quick BOQ</button>
+            <button type="button" class="clear-selection-btn" id="btn-clear-civil-selection"><i class="fa-solid fa-trash-can"></i> Clear BOQ</button>
+          </div>
+        </div>
+
+        <div class="civil-cards-grid" id="civil-cards-container"></div>
+      </main>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       VIEW 5: ELECTRICAL APPLIANCES DATABASE (PIPELINE 3)
+       ====================================================================== -->
+  <div id="electrical-view" class="view-hidden">
+    <div class="elec-navbar">
+      <div class="elec-brand">
+        <i class="fa-solid fa-bolt-lightning"></i>
+        <div>
+          <h3>BuildSphere3D: Electrical Appliances & Components Database</h3>
+          <span>100 Items • Verified Corporate Manufacturers • BIS IS 1293 & BEE Compliant</span>
+        </div>
+      </div>
+
+      <div class="elec-header-stats">
+        <div class="stat-pill"><i class="fa-solid fa-plug"></i> <span id="stat-selected-count">0</span> Items Selected</div>
+        <div class="stat-pill highlight"><i class="fa-solid fa-bolt"></i> Connected Load: <span id="stat-total-load">0.00</span> kW</div>
+        <div class="stat-pill gold"><i class="fa-solid fa-indian-rupee-sign"></i> Est. Cost: ₹<span id="stat-total-cost">0</span></div>
+      </div>
+
+      <div class="elec-nav-buttons">
+        <button type="button" class="secondary-btn" id="btn-switch-to-civil-from-elec"><i class="fa-solid fa-trowel-bricks"></i> Civil Consequence</button>
+        <button type="button" class="secondary-btn" id="btn-open-blueprint-gallery"><i class="fa-solid fa-images"></i> House Blueprints</button>
+        <button type="button" class="secondary-btn" id="btn-back-hub-from-elec"><i class="fa-solid fa-house"></i> Hub</button>
+      </div>
+    </div>
+
+    <div class="elec-layout-body">
+      <aside class="elec-sidebar">
+        <div class="sidebar-search-box">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <input type="text" id="elec-search-input" placeholder="Search product, company, wattage...">
+        </div>
+
+        <div class="filter-group-header">FILTER BY REGISTERED COMPANY</div>
+        <select id="elec-brand-filter" class="brand-select-dropdown">
+          <option value="all">All Manufacturers / Companies</option>
+          <option value="Havells India Limited">Havells India Limited</option>
+          <option value="Legrand India Private Limited">Legrand India Private Limited</option>
+          <option value="Schneider Electric India Pvt. Ltd.">Schneider Electric India Pvt. Ltd.</option>
+          <option value="Panasonic Life Solutions India Pvt. Ltd.">Panasonic Life Solutions India</option>
+          <option value="Polycab India Limited">Polycab India Limited</option>
+          <option value="Finolex Cables Limited">Finolex Cables Limited</option>
+          <option value="Daikin Airconditioning India Pvt. Ltd.">Daikin Airconditioning India</option>
+          <option value="Voltas Limited (A Tata Enterprise)">Voltas Limited (Tata Enterprise)</option>
+          <option value="LG Electronics India Pvt. Ltd.">LG Electronics India</option>
+          <option value="Samsung India Electronics Pvt. Ltd.">Samsung India Electronics</option>
+          <option value="Signify Innovations India Limited (Philips)">Signify Innovations India (Philips)</option>
+          <option value="BSH Household Appliances (Bosch)">BSH Household Appliances (Bosch)</option>
+          <option value="Atomberg Technologies Private Limited">Atomberg Technologies</option>
+          <option value="Franke Faber India Private Limited">Franke Faber India (Faber)</option>
+          <option value="Ariston Group India Private Limited (Racold)">Ariston Group India (Racold)</option>
+          <option value="A. O. Smith India Water Products Pvt. Ltd.">A. O. Smith India</option>
+          <option value="ASSA ABLOY India Private Limited (Yale)">ASSA ABLOY India (Yale)</option>
+        </select>
+
+        <div class="filter-group-header" style="margin-top: 18px;">DIVISIONS (1–100)</div>
+        <div class="category-filter-list">
+          <button type="button" class="cat-filter-btn active" data-category="all">
+            <span><i class="fa-solid fa-layer-group"></i> All 100 Components</span>
+            <span class="count-tag">100</span>
+          </button>
+          <button type="button" class="cat-filter-btn" data-category="switches">
+            <span><i class="fa-solid fa-toggle-on"></i> Switches, Sockets & Modules</span>
+            <span class="count-tag">20</span>
+          </button>
+          <button type="button" class="cat-filter-btn" data-category="lighting">
+            <span><i class="fa-solid fa-lightbulb"></i> Lighting & Illumination</span>
+            <span class="count-tag">20</span>
+          </button>
+          <button type="button" class="cat-filter-btn" data-category="cooling">
+            <span><i class="fa-solid fa-fan"></i> Cooling & Climate Control</span>
+            <span class="count-tag">16</span>
+          </button>
+          <button type="button" class="cat-filter-btn" data-category="kitchen">
+            <span><i class="fa-solid fa-kitchen-set"></i> Kitchen Appliances</span>
+            <span class="count-tag">19</span>
+          </button>
+          <button type="button" class="cat-filter-btn" data-category="bathroom">
+            <span><i class="fa-solid fa-bath"></i> Bathroom, Laundry & Water</span>
+            <span class="count-tag">10</span>
+          </button>
+          <button type="button" class="cat-filter-btn" data-category="wiring">
+            <span><i class="fa-solid fa-shield-halved"></i> Wiring & Protection (DB/MCB)</span>
+            <span class="count-tag">10</span>
+          </button>
+          <button type="button" class="cat-filter-btn" data-category="smarthome">
+            <span><i class="fa-solid fa-house-signal"></i> Smart Home & Security</span>
+            <span class="count-tag">5</span>
+          </button>
+        </div>
+
+        <div class="filter-group-header" style="margin-top: 20px;">ROOM ALLOCATION PRESETS</div>
+        <div class="room-presets-list">
+          <button type="button" class="room-preset-btn" data-room="Living Room"><i class="fa-solid fa-couch"></i> Living Room Set</button>
+          <button type="button" class="room-preset-btn" data-room="Bedroom"><i class="fa-solid fa-bed"></i> Master Bedroom Set</button>
+          <button type="button" class="room-preset-btn" data-room="Kitchen"><i class="fa-solid fa-utensils"></i> Modular Kitchen Set</button>
+          <button type="button" class="room-preset-btn" data-room="Bathroom"><i class="fa-solid fa-shower"></i> En-Suite Bathroom Set</button>
+          <button type="button" class="room-preset-btn" data-room="Study Room"><i class="fa-solid fa-laptop-code"></i> Study / Office Set</button>
+        </div>
+      </aside>
+
+      <main class="elec-main-content">
+        <div class="catalog-toolbar">
+          <div class="results-caption" id="results-count-text">Showing 100 items with verified product images</div>
+          <button type="button" class="clear-selection-btn" id="btn-clear-selection"><i class="fa-solid fa-trash-can"></i> Clear Selection</button>
+        </div>
+
+        <div class="appliance-cards-grid" id="appliance-cards-container"></div>
+      </main>
+    </div>
+  </div>
+
+  <!-- MODAL: CIVIL MATERIAL DETAIL & MONGODB SCHEMA -->
+  <div id="civil-detail-modal" class="modal-overlay hidden">
+    <div class="detail-modal-card">
+      <div class="modal-header">
+        <div>
+          <span class="product-id-badge civil-badge" id="modal-civil-id">BS3D-CIV-0001</span>
+          <h2 id="modal-civil-name">UltraTech OPC 53 Cement</h2>
+          <p id="modal-civil-sub">Cement • Structural Grade • UltraTech</p>
+        </div>
+        <button type="button" id="btn-close-civil-modal" class="modal-close">&times;</button>
+      </div>
+
+      <div class="detail-modal-body">
+        <div class="modal-img-banner-wrap">
+          <img id="modal-civil-img" src="" alt="Civil Material Visual">
+        </div>
+
+        <div class="detail-section">
+          <h4><i class="fa-solid fa-trowel-bricks"></i> Material & Engineering Specifications</h4>
+          <div class="specs-table-grid" id="modal-civil-specs-table"></div>
+        </div>
+
+        <div class="detail-section">
+          <h4><i class="fa-solid fa-tags"></i> Pricing & Standards Basis (Bengaluru 2026)</h4>
+          <div class="specs-table-grid" id="modal-civil-price-table"></div>
+        </div>
+
+        <div class="detail-section">
+          <h4><i class="fa-solid fa-database"></i> MongoDB Schema Document Structure</h4>
+          <pre class="code-preview" id="modal-civil-json-preview"></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: AUTOMATED BOQ STRUCTURAL COST ESTIMATOR -->
+  <div id="boq-calculator-modal" class="modal-overlay hidden">
+    <div class="form-modal-card" style="max-width: 880px;">
+      <div class="modal-header">
+        <div>
+          <h2><i class="fa-solid fa-calculator"></i> BuildSphere 3D: Structural BOQ Estimation Engine</h2>
+          <p>Instant Bill of Quantities (BOQ) derived from architectural built-up area and Bengaluru 2026 material rate bands</p>
+        </div>
+        <button type="button" id="btn-close-boq-modal" class="modal-close">&times;</button>
+      </div>
+
+      <div class="detail-modal-body">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; background: rgba(15, 23, 42, 0.6); padding: 16px; border-radius: 8px; border: 1px solid var(--panel-border);">
+          <div class="field">
+            <label>Built-Up Area (sq.ft)</label>
+            <input type="number" id="boq-area-input" value="1800" min="500" max="15000" style="background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(255, 255, 255, 0.12); color: #fff; padding: 10px; border-radius: 8px;">
+          </div>
+          <div class="field">
+            <label>Building Floors</label>
+            <select id="boq-floors-select">
+              <option value="1">G Only (Single Storey)</option>
+              <option value="2" selected>G + 1 Duplex Residence</option>
+              <option value="3">G + 2 Triplex Residence</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Wall Masonry Material</label>
+            <select id="boq-wall-select">
+              <option value="aac" selected>AAC Lightweight Blocks (Magicrete/Biltech)</option>
+              <option value="brick">Fired Red Clay Bricks (Class A)</option>
+            </select>
+          </div>
+          <div style="display: flex; align-items: flex-end;">
+            <button type="button" class="primary-btn" id="btn-recalc-boq" style="padding: 10px 16px;"><i class="fa-solid fa-arrows-rotate"></i> Recalculate BOQ</button>
+          </div>
+        </div>
+
+        <div class="boq-table-wrap">
+          <table class="boq-table">
+            <thead>
+              <tr>
+                <th>Civil Division</th>
+                <th>Selected Product / Brand</th>
+                <th>Estimated Quantity</th>
+                <th>Avg. Unit Rate</th>
+                <th>Total Estimate</th>
+              </tr>
+            </thead>
+            <tbody id="boq-table-body"></tbody>
+            <tfoot>
+              <tr>
+                <td colspan="4" style="text-align: right; font-weight: 800; color: #fef08a;">TOTAL ESTIMATED STRUCTURAL CIVIL COST:</td>
+                <td id="boq-grand-total" style="font-weight: 900; color: var(--accent-emerald); font-size: 1.1rem; font-family: var(--font-mono);">₹0</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ELECTRICAL ITEM DETAIL & MONGODB SCHEMA -->
+  <div id="item-detail-modal" class="modal-overlay hidden">
+    <div class="detail-modal-card">
+      <div class="modal-header">
+        <div>
+          <span class="product-id-badge" id="modal-product-id">PROD-0001</span>
+          <h2 id="modal-product-name">Product Name</h2>
+          <p id="modal-product-sub">Category • Subcategory • Brand</p>
+        </div>
+        <button type="button" id="btn-close-detail-modal" class="modal-close">&times;</button>
+      </div>
+
+      <div class="detail-modal-body">
+        <div class="modal-img-banner-wrap">
+          <img id="modal-product-img" src="" alt="Product Technical Image">
+        </div>
+
+        <div class="detail-section">
+          <h4><i class="fa-solid fa-sliders"></i> Technical Specifications</h4>
+          <div class="specs-table-grid" id="modal-specs-table"></div>
+        </div>
+
+        <div class="detail-section">
+          <h4><i class="fa-solid fa-bolt"></i> Electrical & Installation Requirements</h4>
+          <div class="specs-table-grid" id="modal-elec-table"></div>
+        </div>
+
+        <div class="detail-section">
+          <h4><i class="fa-solid fa-database"></i> MongoDB Schema Document Structure</h4>
+          <pre class="code-preview" id="modal-json-preview"></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: BLUEPRINT & HOUSE REFERENCE GALLERY -->
+  <div id="blueprint-gallery-modal" class="modal-overlay hidden">
+    <div class="gallery-modal-card">
+      <div class="modal-header">
+        <div>
+          <h2><i class="fa-solid fa-images"></i> Architectural References & Floor Plans</h2>
+          <p>Visual standards for exterior elevation, portico layout, and room-wise distribution</p>
+        </div>
+        <button type="button" id="btn-close-gallery-modal" class="modal-close">&times;</button>
+      </div>
+
+      <div class="gallery-modal-body">
+        <div class="gallery-grid">
+          <div class="gallery-item-card">
+            <div class="gallery-canvas-preview" id="preview-elevation-1"></div>
+            <div class="gallery-caption">
+              <strong>Figure 1: Modern Duplex Front Elevation</strong>
+              <p>Granite portal frame, horizontal teak louvers, car portico, warm LED downlights, and charcoal siding tower with illuminated sandstone niche.</p>
+            </div>
+          </div>
+
+          <div class="gallery-item-card">
+            <div class="gallery-canvas-preview" id="preview-elevation-2"></div>
+            <div class="gallery-caption">
+              <strong>Figure 2: Ajith Krishnadas Contemporary Design</strong>
+              <p>Cantilevered upper volume, recessed ground veranda with seating, and vertical accent corner slats.</p>
+            </div>
+          </div>
+
+          <div class="gallery-item-card">
+            <div class="gallery-canvas-preview" id="preview-plan-top"></div>
+            <div class="gallery-caption">
+              <strong>Figure 3: Top-Down Architectural Layout</strong>
+              <p>Double carport, living hall, dining, chef's island kitchen, master bedroom en-suite, and terrace layout with electrical distribution zones.</p>
+            </div>
+          </div>
+
+          <div class="gallery-item-card">
+            <div class="gallery-canvas-preview" id="preview-plan-iso"></div>
+            <div class="gallery-caption">
+              <strong>Figure 4: Isometric 3D Cutaway Plan</strong>
+              <p>Complete multi-room interconnected perspective showing walking clearances and spatial relationships for appliances.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
