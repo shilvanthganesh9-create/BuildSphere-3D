@@ -1717,9 +1717,7 @@ function initThreeEngine() {
   scene = new THREE.Scene();
   scene.background = new THREE.Color(0x7bb3e6);
   scene.fog = new THREE.FogExp2(0xb8d9f7, 0.007);
-if (typeof AIArchitect !== "undefined") {
-    AIArchitect.init(scene);
-  }
+
   camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
   camera.position.set(0, State.orbitHeight + 4, State.orbitRadius + 4);
 

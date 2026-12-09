@@ -268,7 +268,53 @@
       </div>
     </div>
   </div>
+<!-- Employee & Company Directory Section -->
+<section id="employee-directory-section" class="emp-section">
+  <div class="emp-header">
+    <div>
+      <h2>Connect with Verified Experts & Companies</h2>
+      <p>Approach an engineer, architect, or designer and send your building request directly to their company or group.</p>
+    </div>
+    <span class="emp-badge">Demo Directory</span>
+  </div>
 
+  <!-- Employee Cards will load here automatically -->
+  <div id="employee-grid" class="emp-grid"></div>
+
+  <!-- Tracks requests sent by the user -->
+  <div id="sent-requests-box" class="sent-requests-box emp-hidden">
+    <h3>Your Sent Requests</h3>
+    <div id="sent-requests-list"></div>
+  </div>
+</section>
+
+<!-- Approach / Send Request Modal -->
+<div id="emp-request-modal" class="emp-modal-overlay emp-hidden">
+  <div class="emp-modal-card">
+    <div class="emp-modal-header">
+      <h3 id="emp-modal-title">Send Request</h3>
+      <button id="emp-modal-close" type="button">&times;</button>
+    </div>
+
+    <div id="emp-target-info" class="emp-target-banner"></div>
+
+    <form id="emp-request-form">
+      <label>Your Name</label>
+      <input id="req-user-name" type="text" placeholder="Enter your full name" required />
+
+      <label>Your Phone or Email</label>
+      <input id="req-user-contact" type="text" placeholder="e.g., +91 98765 43210 or name@email.com" required />
+
+      <label>Project Requirement / Message</label>
+      <textarea id="req-user-message" rows="3" placeholder="e.g., Need 2-floor residential plan with first-floor pooja room and cost estimate..." required></textarea>
+
+      <div class="emp-modal-actions">
+        <button id="emp-modal-cancel" type="button" class="emp-btn-secondary">Cancel</button>
+        <button type="submit" class="emp-btn-primary">Send Request to Group</button>
+      </div>
+    </form>
+  </div>
+</div>
   <!-- ======================================================================
        VIEW 3: MAIN 3D WORKSPACE
        ====================================================================== -->
@@ -911,19 +957,4 @@
   <script src="app.js"></script>
 </body>
 </html>
-<!-- AI Voice Architect Assistant -->
-<div id="ai-architect-panel">
-  <div class="ai-header">
-    <span>AI House Architect</span>
-    <button id="ai-cutaway-btn" type="button">See Inside Rooms</button>
-  </div>
-  <div id="ai-chat-log"></div>
-  <div id="ai-status">Ready</div>
-  <div class="ai-controls">
-    <button id="ai-mic-btn" type="button" title="Speak your house design">🎤</button>
-    <input id="ai-prompt-input" type="text" placeholder="e.g., First floor temple, hall & kitchen..." />
-    <button id="ai-send-btn" type="button">Build</button>
-  </div>
-</div>
-
-<script src="ai-architect.js"></script>
+<script src="employees.js"></script>
