@@ -22,54 +22,30 @@
 <body>
 
   <!-- ======================================================================
-       VIEW 1: BUILDSPHERE 3D LOGIN / CREATE ACCOUNT OVERLAY
+       VIEW 1: BUILDSPHERE 3D LOGIN OVERLAY (USERNAME + SAVED PASSWORD)
        ====================================================================== -->
   <div id="auth-overlay" class="bs-auth-overlay">
     <div class="bs-auth-card">
       <h2 class="bs-title">BuildSphere 3D</h2>
+      <p class="bs-subtitle">Login to Architect Studio</p>
 
-      <!-- Mode Switch Tabs -->
-      <div class="bs-tabs">
-        <button type="button" id="bs-tab-login" class="bs-tab active">Login</button>
-        <button type="button" id="bs-tab-create" class="bs-tab">Create Account</button>
-      </div>
-
-      <!-- LOGIN VIEW -->
+      <!-- LOGIN VIEW ONLY -->
       <form id="bs-login-form" class="bs-form">
         <div class="bs-field">
           <label for="bs-login-user">Username</label>
-          <input type="text" id="bs-login-user" placeholder="Enter username" autocomplete="username" />
+          <input type="text" id="bs-login-user" placeholder="Enter any username" autocomplete="username" required />
         </div>
 
         <div class="bs-field">
-          <label for="bs-login-pass">Password</label>
+          <label for="bs-login-pass">Password <span class="bs-saved-tag">Saved</span></label>
           <div class="bs-pass-wrap">
-            <input type="password" id="bs-login-pass" placeholder="Enter password" autocomplete="current-password" />
+            <input type="password" id="bs-login-pass" placeholder="Saved password" autocomplete="current-password" />
             <button type="button" class="bs-eye-btn" data-target="bs-login-pass">Show</button>
           </div>
         </div>
 
         <p id="bs-login-msg" class="bs-auth-msg"></p>
         <button type="submit" class="bs-btn-primary">Login</button>
-      </form>
-
-      <!-- CREATE ACCOUNT VIEW -->
-      <form id="bs-create-form" class="bs-form hidden">
-        <div class="bs-field">
-          <label for="bs-create-user">Username</label>
-          <input type="text" id="bs-create-user" placeholder="Choose any username" autocomplete="off" />
-        </div>
-
-        <div class="bs-field">
-          <label for="bs-create-pass">Password</label>
-          <div class="bs-pass-wrap">
-            <input type="password" id="bs-create-pass" placeholder="Choose any password" autocomplete="new-password" />
-            <button type="button" class="bs-eye-btn" data-target="bs-create-pass">Show</button>
-          </div>
-        </div>
-
-        <p id="bs-create-msg" class="bs-auth-msg"></p>
-        <button type="submit" class="bs-btn-primary">Create Account</button>
       </form>
     </div>
   </div>
@@ -86,8 +62,7 @@
       padding: 20px;
       font-family: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
     }
-    .bs-auth-overlay.hidden,
-    .bs-form.hidden {
+    .bs-auth-overlay.hidden {
       display: none !important;
     }
     .bs-auth-card {
@@ -101,42 +76,34 @@
       box-shadow: 0 20px 55px rgba(0, 0, 0, 0.65);
     }
     .bs-title {
-      margin: 0 0 20px;
+      margin: 0 0 6px;
       text-align: center;
       font-size: 1.5rem;
       color: #38bdf8;
       letter-spacing: 0.03em;
     }
-    .bs-tabs {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6px;
-      background: #1e293b;
-      padding: 4px;
-      border-radius: 10px;
-      margin-bottom: 22px;
-    }
-    .bs-tab {
-      padding: 9px;
-      border: none;
-      border-radius: 7px;
-      background: transparent;
+    .bs-subtitle {
+      margin: 0 0 22px;
+      text-align: center;
+      font-size: 0.85rem;
       color: #94a3b8;
-      font-size: 0.9rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .bs-tab.active {
-      background: #0284c7;
-      color: #ffffff;
     }
     .bs-field { margin-bottom: 15px; }
     .bs-field label {
-      display: block;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
       font-size: 0.82rem;
       color: #cbd5e1;
       margin-bottom: 6px;
       font-weight: 600;
+    }
+    .bs-saved-tag {
+      font-size: 0.72rem;
+      color: #4ade80;
+      background: rgba(74, 222, 128, 0.14);
+      padding: 2px 8px;
+      border-radius: 999px;
     }
     .bs-field input {
       width: 100%;
@@ -189,6 +156,71 @@
     .bs-btn-primary:hover { opacity: 0.92; }
   </style>
 
+  <script>
+    (function () {
+      const DEFAULT_SAVED_PASS = "BuildSphere@3D";
+      const PASS_KEY = "bs_saved_password";
+      const USER_KEY = "bs_current_user";
+
+      const overlay = document.getElementById("auth-overlay");
+      const form = document.getElementById("bs-login-form");
+      const userInput = document.getElementById("bs-login-user");
+      const passInput = document.getElementById("bs-login-pass");
+      const msgEl = document.getElementById("bs-login-msg");
+      const eyeBtn = document.querySelector(".bs-eye-btn");
+
+      // Load saved password automatically into the password box
+      const savedPassword = localStorage.getItem(PASS_KEY) || DEFAULT_SAVED_PASS;
+      localStorage.setItem(PASS_KEY, savedPassword);
+      if (passInput) passInput.value = savedPassword;
+
+      // Show / Hide password toggle
+      if (eyeBtn && passInput) {
+        eyeBtn.addEventListener("click", function (e) {
+          e.stopImmediatePropagation();
+          const hidden = passInput.type === "password";
+          passInput.type = hidden ? "text" : "password";
+          eyeBtn.textContent = hidden ? "Hide" : "Show";
+        }, true);
+      }
+
+      // Allow login with ANY username and keep password saved
+      if (form) {
+        form.addEventListener("submit", function (e) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+
+          const username = userInput ? userInput.value.trim() : "";
+          const password = (passInput && passInput.value.trim()) ? passInput.value.trim() : savedPassword;
+
+          if (!username) {
+            if (msgEl) {
+              msgEl.textContent = "Please enter a username.";
+              msgEl.className = "bs-auth-msg error";
+            }
+            return;
+          }
+
+          localStorage.setItem(PASS_KEY, password);
+          localStorage.setItem(USER_KEY, username);
+
+          const pill = document.querySelector("#hub-view .user-pill");
+          if (pill) {
+            pill.innerHTML = '<i class="fa-solid fa-circle-user"></i> ';
+            pill.appendChild(document.createTextNode(username));
+          }
+
+          if (msgEl) {
+            msgEl.textContent = "Login successful!";
+            msgEl.className = "bs-auth-msg success";
+          }
+
+          if (overlay) overlay.classList.add("hidden");
+        }, true);
+      }
+    })();
+  </script>
+
   <!-- ======================================================================
        VIEW 2: MODE SELECTION HUB (EMPLOYEE SECTION RIGHT BEFORE CIVIL)
        ====================================================================== -->
@@ -210,11 +242,11 @@
           <div class="card-tag">Pipeline 1 • Drone + 3D</div>
           <div class="card-icon"><i class="fa-solid fa-map-location-dot"></i></div>
           <h3>Real World 3D House &amp; Drone Survey</h3>
-          <p>Select vacant urban Indian plots on live Google Hybrid Satellite, auto-block existing buildings &amp; rural zones, run a simulated drone survey directly on the map, and generate any of 10 luxury 3D house designs.</p>
+          <p>Select vacant urban Indian plots on live Google Hybrid Satellite, auto-block existing buildings &amp; rural zones, run a simulated drone survey directly on the map, and generate any of 10 luxury 3D house designs floor by floor.</p>
           <ul class="feature-bullets">
             <li><i class="fa-solid fa-check"></i> Built-in Drone Survey &amp; Telemetry Directly on Satellite Map</li>
             <li><i class="fa-solid fa-check"></i> Auto-Restricts Existing Buildings, Farmland &amp; Rural Areas</li>
-            <li><i class="fa-solid fa-check"></i> 10 Distinct Multi-Design 3D Houses + AI Voice/Type Architect</li>
+            <li><i class="fa-solid fa-check"></i> Stage-by-Stage 1st &amp; 2nd Floor Approval + 10 Architectural Models</li>
             <li><i class="fa-solid fa-check"></i> Ground Street View, 360° Turntable &amp; BGMI FPP Walkthrough</li>
           </ul>
           <button type="button" class="hub-btn">Launch Real-World Studio <i class="fa-solid fa-arrow-right"></i></button>
@@ -225,10 +257,10 @@
           <div class="card-tag emp-tag">Pipeline 2 • Experts</div>
           <div class="card-icon emp-icon"><i class="fa-solid fa-users-gear"></i></div>
           <h3>Employee &amp; Company Directory</h3>
-          <p>Browse verified civil engineers, 3D residential architects, structural consultants, MEP leads, and interior/pooja designers. Inspect demo credentials and send project requests directly to their company or group.</p>
+          <p>Browse verified civil engineers, 3D residential architects, structural consultants, MEP leads, and interior/pooja designers. Review credentials, update or add partners, and send project requests directly to their company or group.</p>
           <ul class="feature-bullets">
-            <li><i class="fa-solid fa-check"></i> 6 Demo Professionals Across Civil, 3D Design, MEP &amp; Interiors</li>
-            <li><i class="fa-solid fa-check"></i> Temporary Contact Details, Company Groups &amp; Ratings</li>
+            <li><i class="fa-solid fa-check"></i> Verified Professionals Across Civil, 3D Design, MEP &amp; Interiors</li>
+            <li><i class="fa-solid fa-check"></i> Company Groups, Contact Details, Ratings &amp; Live Profile Editor</li>
             <li><i class="fa-solid fa-check"></i> Direct Approach Modal to Send Requests to Respective Groups</li>
             <li><i class="fa-solid fa-check"></i> Live Sent Requests History Tracker</li>
           </ul>
@@ -463,26 +495,164 @@
       <button type="button" class="secondary-btn" id="btn-back-hub"><i class="fa-solid fa-house"></i> Hub</button>
     </div>
 
-    <!-- AI VOICE & TYPING ARCHITECT ASSISTANT (SEPARATE SPEAK & TYPE BUTTONS) -->
-    <div id="ai-architect-panel">
-      <div class="ai-header">
-        <span>AI House Architect</span>
-        <button id="ai-cutaway-btn" type="button">See Inside Rooms</button>
+    <!-- STAGE-BY-STAGE FLOOR APPROVAL PANEL (1ST FLOOR -> APPROVE -> 2ND FLOOR) -->
+    <div id="floor-approval-panel" class="fa-panel fa-hidden">
+      <div class="fa-header">
+        <span id="fa-stage-badge" class="fa-badge">STAGE 1 OF 2 • 1ST FLOOR BUILT</span>
+        <button type="button" id="fa-minimize-btn" class="fa-close-btn" title="Minimize">&times;</button>
       </div>
 
-      <div id="ai-chat-log"></div>
-      <div id="ai-status">Ready</div>
+      <h4 id="fa-title">Approve 2nd Floor Design?</h4>
+      <p id="fa-desc">Inspect your 1st floor in 360° view. Select a 2nd-floor architectural design below and approve to construct it.</p>
 
-      <div class="ai-action-buttons">
-        <button id="ai-mic-btn" type="button" title="Speak your house design">🎤 Speak</button>
-        <button id="ai-toggle-type-btn" type="button" title="Open typing box">⌨️ Type</button>
+      <div id="fa-design-controls" class="fa-controls">
+        <label>2nd Floor Facade &amp; Balcony Design
+          <select id="fa-2f-style">
+            <option value="glass-balcony" selected>Frameless Glass Balcony &amp; Wide Glazing</option>
+            <option value="teak-louvers">Warm Teak Louvers &amp; Corner Planters</option>
+            <option value="cantilever-pergola">Cantilevered Deck &amp; Rooftop Pergola</option>
+            <option value="modern-frame">Architectural Portal Frame &amp; Warm Cove LEDs</option>
+          </select>
+        </label>
+
+        <label>2nd Floor Accent Theme
+          <select id="fa-2f-accent">
+            <option value="match" selected>Match 1st Floor Palette</option>
+            <option value="#f8fafc">Bright Architectural White</option>
+            <option value="#d97706">Warm Teak &amp; Sandstone</option>
+            <option value="#334155">Modern Charcoal Slate</option>
+          </select>
+        </label>
       </div>
 
-      <div id="ai-typing-section" class="ai-hidden">
-        <input id="ai-prompt-input" type="text" placeholder="e.g., First floor temple, hall &amp; kitchen..." />
-        <button id="ai-send-btn" type="button">Build</button>
+      <div class="fa-actions">
+        <button type="button" id="fa-approve-btn" class="fa-btn fa-btn-approve">
+          <i class="fa-solid fa-check"></i> Approve &amp; Build 2nd Floor
+        </button>
+        <div class="fa-sub-actions">
+          <button type="button" id="fa-toggle-1f-btn" class="fa-btn fa-btn-ghost">View 1st Floor</button>
+          <button type="button" id="fa-edit-specs-btn" class="fa-btn fa-btn-ghost">Edit Specs</button>
+        </div>
       </div>
     </div>
+
+    <!-- Small Re-Open Pill if User Minimizes the Approval Card -->
+    <button type="button" id="fa-reopen-pill" class="fa-reopen-pill fa-hidden">
+      <i class="fa-solid fa-layer-group"></i> 2nd Floor Approval
+    </button>
+
+    <style>
+      #map-wrapper.map-state-fullscreen ~ #floor-approval-panel,
+      #map-wrapper.map-state-fullscreen ~ #fa-reopen-pill {
+        display: none !important;
+      }
+      .fa-hidden { display: none !important; }
+      .fa-panel {
+        position: fixed;
+        top: 86px;
+        left: 20px;
+        width: 330px;
+        z-index: 950;
+        background: rgba(15, 23, 42, 0.92);
+        backdrop-filter: blur(14px);
+        border: 1px solid rgba(56, 189, 248, 0.45);
+        border-radius: 16px;
+        padding: 16px;
+        color: #f8fafc;
+        font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+        box-shadow: 0 18px 42px rgba(2, 6, 23, 0.65);
+      }
+      .fa-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 8px;
+      }
+      .fa-badge {
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: 0.9px;
+        padding: 4px 9px;
+        border-radius: 999px;
+        background: rgba(56, 189, 248, 0.18);
+        color: #38bdf8;
+        border: 1px solid rgba(56, 189, 248, 0.4);
+      }
+      .fa-badge.fa-done {
+        background: rgba(16, 185, 129, 0.2);
+        color: #34d399;
+        border-color: rgba(52, 211, 153, 0.5);
+      }
+      .fa-close-btn {
+        background: transparent;
+        border: none;
+        color: #94a3b8;
+        font-size: 20px;
+        cursor: pointer;
+        line-height: 1;
+      }
+      .fa-panel h4 { margin: 0 0 5px; font-size: 16px; color: #ffffff; }
+      .fa-panel p { margin: 0 0 12px; font-size: 12.5px; color: #cbd5e1; line-height: 1.45; }
+      .fa-controls {
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+        margin-bottom: 14px;
+      }
+      .fa-controls label {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        font-size: 11.5px;
+        font-weight: 600;
+        color: #93c5fd;
+      }
+      .fa-controls select {
+        background: #1e293b;
+        color: #f8fafc;
+        border: 1px solid #334155;
+        border-radius: 8px;
+        padding: 8px 10px;
+        font-size: 12.5px;
+        outline: none;
+      }
+      .fa-actions { display: flex; flex-direction: column; gap: 8px; }
+      .fa-sub-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+      .fa-btn {
+        border: none;
+        border-radius: 9px;
+        padding: 10px 12px;
+        font-size: 12.5px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .fa-btn-approve {
+        background: linear-gradient(135deg, #059669, #10b981);
+        color: #ffffff;
+        box-shadow: 0 6px 18px rgba(16, 185, 129, 0.35);
+      }
+      .fa-btn-approve:hover { opacity: 0.93; }
+      .fa-btn-ghost {
+        background: #1e293b;
+        color: #e2e8f0;
+        border: 1px solid #334155;
+      }
+      .fa-reopen-pill {
+        position: fixed;
+        top: 86px;
+        left: 20px;
+        z-index: 950;
+        background: linear-gradient(135deg, #0284c7, #2563eb);
+        color: #ffffff;
+        border: 1px solid rgba(147, 197, 253, 0.5);
+        border-radius: 999px;
+        padding: 9px 15px;
+        font-size: 12.5px;
+        font-weight: 700;
+        cursor: pointer;
+        box-shadow: 0 10px 24px rgba(2, 6, 23, 0.5);
+      }
+    </style>
 
     <!-- 360° CAMERA & VIEW HUD -->
     <div class="camera-hud-bar" id="standard-camera-hud">
@@ -512,7 +682,7 @@
         <div class="modal-header">
           <div>
             <h2><i class="fa-solid fa-compass-drafting"></i> House Planning &amp; Architectural Specifications</h2>
-            <p>Enter your design specifications. The 3D house will construct automatically on your surveyed plot.</p>
+            <p>Enter your design specifications. The 1st floor constructs first, then you can approve and customize the 2nd floor.</p>
           </div>
           <button type="button" id="btn-close-form" class="modal-close">&times;</button>
         </div>
@@ -532,6 +702,7 @@
             <div class="field">
               <label>Number of Floors</label>
               <select id="cfg-floors">
+                <option value="1">1st Floor Only (Ground Level)</option>
                 <option value="2" selected>G + 1 Duplex Residence (2 Floors)</option>
                 <option value="3">G + 2 Triplex Residence (3 Floors)</option>
               </select>
@@ -608,9 +779,9 @@
       <div class="emp-header">
         <div>
           <h2>Connect with Verified Experts &amp; Companies</h2>
-          <p>Browse demo specialists below, inspect their temporary credentials, and send a direct project request to their respective group or company.</p>
+          <p>Connect with civil engineers, architects, MEP leads, and interior specialists, or send a direct project request to their respective group or company.</p>
         </div>
-        <span class="emp-badge">Demo Directory • 6 Experts</span>
+        <span class="emp-badge" id="emp-count-badge">Verified Directory • 6 Experts</span>
       </div>
 
       <!-- Department Filter Tabs -->
@@ -622,7 +793,7 @@
         <button type="button" class="emp-filter-btn" data-dept="Interior">Interiors &amp; Vastu</button>
       </div>
 
-      <!-- Demo Employee Cards Grid -->
+      <!-- Employee Cards Grid -->
       <div id="employee-grid" class="emp-grid"></div>
 
       <!-- User Sent Requests History -->
@@ -1091,9 +1262,9 @@
 
   <!-- IMPORTANT ORDER: drone-survey.js loads BEFORE app.js to hook #leaflet-map automatically -->
   <script src="drone-survey.js"></script>
-  <script src="ai-architect.js"></script>
   <script src="app.js"></script>
   <script src="employees.js"></script>
+  <script src="floor-approval.js"></script>
 
   <!-- Navigation Bridge for Employee Directory View -->
   <script>
