@@ -76,6 +76,64 @@
       "Checking Existing Buildings & Urban Zoning...",
       "Inspecting OpenStreetMap building footprints, land-use, and urban boundaries..."
     );
+    // Sync e-Khata Verification Results directly with Map, Drone Survey & 3D House Locks
+    window.addEventListener("buildsphere:ekhata-result", (e) => {
+      const res = e.detail;
+      if (!res || !res.found) {
+        state.siteAllowed = false;
+        state.siteChecked = true;
+        state.blockReason = (res && res.reason) || "Invalid e-Khata ePID.";
+        setZoneBanner("blocked", "⛔ e-KHATA RECORD NOT FOUND", state.blockReason);
+        updateActionLocks();
+        return;
+      }
+
+      const r = res.record;
+      stopDroneSurvey();
+
+      state.lat = r.lat;
+      state.lng = r.lng;
+      state.widthFt = r.widthFt;
+      state.depthFt = r.depthFt;
+      state.plotKey = `${r.widthFt}x${r.depthFt}`;
+
+      // Highlight matching plot dimension chip & update plot area
+      document.querySelectorAll(".dm-chip").forEach((c) => {
+        c.classList.toggle("active", c.dataset.size === state.plotKey);
+      });
+      setText("dm-area", `${r.areaSqFt.toLocaleString()} sq.ft`);
+      setText("dm-elev", `${(340 + Math.abs(Math.sin(r.lat * 12) * 280)).toFixed(1)} m`);
+      updateHUDTelemetry(0, 0, state.battery, `${r.lat.toFixed(5)}, ${r.lng.toFixed(5)}`);
+
+      if (state.map) {
+        state.map.setView([r.lat, r.lng], 18);
+        if (restrictedFootprintsLayer) restrictedFootprintsLayer.clearLayers();
+      }
+
+      state.siteChecked = true;
+
+      if (res.approved) {
+        state.siteAllowed = true;
+        state.blockReason = "";
+        state.zoneLabel = `${r.khataType} • Vacant`;
+        drawPlotBox("#10b981");
+        drawFlightGrid();
+        setZoneBanner("allowed", `✅ e-KHATA VERIFIED: ${r.ownerName}`, res.reason);
+      } else {
+        state.siteAllowed = false;
+        state.blockReason = res.reason;
+        state.zoneLabel = r.khataType === "B-Khata" ? "B-Khata Blocked" : "Built Structure";
+        drawPlotBox("#ef4444");
+        if (flightGridLayer && state.map) {
+          state.map.removeLayer(flightGridLayer);
+          flightGridLayer = null;
+        }
+        setZoneBanner("blocked", `⛔ e-KHATA BLOCKED: ${r.ownerName}`, res.reason);
+      }
+
+      setText("dm-zone-type", state.zoneLabel);
+      updateActionLocks();
+    });
     updateActionLocks();
 
     // Draw temporary blue boundary while checking
