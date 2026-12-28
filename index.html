@@ -24,28 +24,66 @@
   <!-- ======================================================================
        VIEW 1: BUILDSPHERE 3D LOGIN OVERLAY (USERNAME + SAVED PASSWORD)
        ====================================================================== -->
+    <!-- ======================================================================
+       VIEW 1: BUILDSPHERE 3D LOGIN & CREATE ACCOUNT OVERLAY
+       ====================================================================== -->
   <div id="auth-overlay" class="bs-auth-overlay">
     <div class="bs-auth-card">
       <h2 class="bs-title">BuildSphere 3D</h2>
-      <p class="bs-subtitle">Login to Architect Studio</p>
+      <p class="bs-subtitle">Architect, Civil &amp; Geospatial Studio</p>
 
-      <!-- LOGIN VIEW ONLY -->
-      <form id="bs-login-form" class="bs-form">
+      <!-- Mode Switch Tabs -->
+      <div class="bs-tabs">
+        <button type="button" id="bs-tab-login" class="bs-tab active">Login</button>
+        <button type="button" id="bs-tab-create" class="bs-tab">Create Account</button>
+      </div>
+
+      <!-- LOGIN VIEW -->
+      <form id="bs-login-form" class="bs-form" novalidate>
         <div class="bs-field">
           <label for="bs-login-user">Username</label>
-          <input type="text" id="bs-login-user" placeholder="Enter any username" autocomplete="username" required />
+          <input type="text" id="bs-login-user" placeholder="Enter your username" autocomplete="username" required />
         </div>
 
         <div class="bs-field">
-          <label for="bs-login-pass">Password <span class="bs-saved-tag">Saved</span></label>
+          <label for="bs-login-pass">Password</label>
           <div class="bs-pass-wrap">
-            <input type="password" id="bs-login-pass" placeholder="Saved password" autocomplete="current-password" />
+            <input type="password" id="bs-login-pass" placeholder="Enter your password" autocomplete="current-password" required />
             <button type="button" class="bs-eye-btn" data-target="bs-login-pass">Show</button>
           </div>
         </div>
 
         <p id="bs-login-msg" class="bs-auth-msg"></p>
         <button type="submit" class="bs-btn-primary">Login</button>
+
+        <p class="bs-switch-note">
+          New to BuildSphere 3D?
+          <button type="button" id="bs-link-to-create" class="bs-link-btn">Create an Account</button>
+        </p>
+      </form>
+
+      <!-- CREATE ACCOUNT VIEW -->
+      <form id="bs-create-form" class="bs-form hidden" novalidate>
+        <div class="bs-field">
+          <label for="bs-create-user">Username</label>
+          <input type="text" id="bs-create-user" placeholder="Choose a username" autocomplete="off" required />
+        </div>
+
+        <div class="bs-field">
+          <label for="bs-create-pass">Password</label>
+          <div class="bs-pass-wrap">
+            <input type="password" id="bs-create-pass" placeholder="Create a password" autocomplete="new-password" required />
+            <button type="button" class="bs-eye-btn" data-target="bs-create-pass">Show</button>
+          </div>
+        </div>
+
+        <p id="bs-create-msg" class="bs-auth-msg"></p>
+        <button type="submit" class="bs-btn-primary">Create Account</button>
+
+        <p class="bs-switch-note">
+          Already have an account?
+          <button type="button" id="bs-link-to-login" class="bs-link-btn">Login here</button>
+        </p>
       </form>
     </div>
   </div>
@@ -62,12 +100,13 @@
       padding: 20px;
       font-family: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
     }
-    .bs-auth-overlay.hidden {
+    .bs-auth-overlay.hidden,
+    .bs-form.hidden {
       display: none !important;
     }
     .bs-auth-card {
       width: 100%;
-      max-width: 390px;
+      max-width: 395px;
       padding: 30px 28px;
       background: #0f172a;
       color: #f8fafc;
@@ -78,32 +117,49 @@
     .bs-title {
       margin: 0 0 6px;
       text-align: center;
-      font-size: 1.5rem;
+      font-size: 1.55rem;
       color: #38bdf8;
       letter-spacing: 0.03em;
     }
     .bs-subtitle {
-      margin: 0 0 22px;
+      margin: 0 0 20px;
       text-align: center;
       font-size: 0.85rem;
       color: #94a3b8;
     }
-    .bs-field { margin-bottom: 15px; }
+    .bs-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: #1e293b;
+      padding: 4px;
+      border-radius: 10px;
+      margin-bottom: 20px;
+    }
+    .bs-tab {
+      padding: 9px;
+      border: none;
+      border-radius: 7px;
+      background: transparent;
+      color: #94a3b8;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .bs-tab.active {
+      background: #0284c7;
+      color: #ffffff;
+    }
+    .bs-field {
+      margin-bottom: 15px;
+    }
     .bs-field label {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
+      display: block;
       font-size: 0.82rem;
       color: #cbd5e1;
       margin-bottom: 6px;
       font-weight: 600;
-    }
-    .bs-saved-tag {
-      font-size: 0.72rem;
-      color: #4ade80;
-      background: rgba(74, 222, 128, 0.14);
-      padding: 2px 8px;
-      border-radius: 999px;
     }
     .bs-field input {
       width: 100%;
@@ -120,8 +176,12 @@
       border-color: #38bdf8;
       box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.15);
     }
-    .bs-pass-wrap { position: relative; }
-    .bs-pass-wrap input { padding-right: 58px; }
+    .bs-pass-wrap {
+      position: relative;
+    }
+    .bs-pass-wrap input {
+      padding-right: 58px;
+    }
     .bs-eye-btn {
       position: absolute;
       right: 10px;
@@ -139,6 +199,7 @@
       margin: 4px 0 14px;
       font-size: 0.84rem;
       font-weight: 500;
+      line-height: 1.4;
     }
     .bs-auth-msg.error { color: #f87171; }
     .bs-auth-msg.success { color: #4ade80; }
@@ -154,118 +215,196 @@
       cursor: pointer;
     }
     .bs-btn-primary:hover { opacity: 0.92; }
+    .bs-switch-note {
+      margin: 14px 0 0;
+      text-align: center;
+      font-size: 0.82rem;
+      color: #94a3b8;
+    }
+    .bs-link-btn {
+      background: none;
+      border: none;
+      color: #38bdf8;
+      font-weight: 600;
+      font-size: 0.82rem;
+      cursor: pointer;
+      padding: 0 2px;
+      text-decoration: underline;
+    }
   </style>
 
   <script>
     (function () {
-      const DEFAULT_SAVED_PASS = "BuildSphere@3D";
-      const PASS_KEY = "bs_saved_password";
-      const USER_KEY = "bs_current_user";
+      const ACCOUNTS_KEY = "bs_registered_accounts_v1";
+      const CURRENT_USER_KEY = "bs_current_user";
 
       const overlay = document.getElementById("auth-overlay");
-      const form = document.getElementById("bs-login-form");
-      const userInput = document.getElementById("bs-login-user");
-      const passInput = document.getElementById("bs-login-pass");
-      const msgEl = document.getElementById("bs-login-msg");
-      const eyeBtn = document.querySelector(".bs-eye-btn");
+      const tabLogin = document.getElementById("bs-tab-login");
+      const tabCreate = document.getElementById("bs-tab-create");
+      const loginForm = document.getElementById("bs-login-form");
+      const createForm = document.getElementById("bs-create-form");
 
-      // Load saved password automatically into the password box
-      const savedPassword = localStorage.getItem(PASS_KEY) || DEFAULT_SAVED_PASS;
-      localStorage.setItem(PASS_KEY, savedPassword);
-      if (passInput) passInput.value = savedPassword;
+      const loginUser = document.getElementById("bs-login-user");
+      const loginPass = document.getElementById("bs-login-pass");
+      const loginMsg = document.getElementById("bs-login-msg");
 
-      // Show / Hide password toggle
-      if (eyeBtn && passInput) {
-        eyeBtn.addEventListener("click", function (e) {
-          e.stopImmediatePropagation();
-          const hidden = passInput.type === "password";
-          passInput.type = hidden ? "text" : "password";
-          eyeBtn.textContent = hidden ? "Hide" : "Show";
-        }, true);
+      const createUser = document.getElementById("bs-create-user");
+      const createPass = document.getElementById("bs-create-pass");
+      const createMsg = document.getElementById("bs-create-msg");
+
+      const linkToCreate = document.getElementById("bs-link-to-create");
+      const linkToLogin = document.getElementById("bs-link-to-login");
+
+      function loadAccounts() {
+        try {
+          return JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || "{}");
+        } catch (_e) {
+          return {};
+        }
       }
 
-      // Allow login with ANY username and keep password saved
-      if (form) {
-        form.addEventListener("submit", function (e) {
-          e.preventDefault();
+      function saveAccounts(accounts) {
+        localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts));
+      }
+
+      function setMessage(el, text, type) {
+        if (!el) return;
+        el.textContent = text;
+        el.className = type ? "bs-auth-msg " + type : "bs-auth-msg";
+      }
+
+      function switchMode(mode) {
+        const isLogin = mode === "login";
+        tabLogin.classList.toggle("active", isLogin);
+        tabCreate.classList.toggle("active", !isLogin);
+        loginForm.classList.toggle("hidden", !isLogin);
+        createForm.classList.toggle("hidden", isLogin);
+
+        if (isLogin) {
+          setMessage(createMsg, "", "");
+          if (loginUser) loginUser.focus();
+        } else {
+          setMessage(loginMsg, "", "");
+          if (createUser) createUser.focus();
+        }
+      }
+
+      // Tab and bottom switch links (capture phase prevents old app.js handlers from clashing)
+      tabLogin.addEventListener("click", (e) => {
+        e.stopImmediatePropagation();
+        switchMode("login");
+      }, true);
+
+      tabCreate.addEventListener("click", (e) => {
+        e.stopImmediatePropagation();
+        switchMode("create");
+      }, true);
+
+      if (linkToCreate) {
+        linkToCreate.addEventListener("click", () => switchMode("create"));
+      }
+      if (linkToLogin) {
+        linkToLogin.addEventListener("click", () => switchMode("login"));
+      }
+
+      // Show / Hide password toggles for both Login and Create Account
+      document.querySelectorAll("#auth-overlay .bs-eye-btn").forEach((btn) => {
+        btn.addEventListener("click", function (e) {
           e.stopImmediatePropagation();
+          const targetId = btn.getAttribute("data-target");
+          const input = document.getElementById(targetId);
+          if (!input) return;
+          const hidden = input.type === "password";
+          input.type = hidden ? "text" : "password";
+          btn.textContent = hidden ? "Hide" : "Show";
+        }, true);
+      });
 
-          const username = userInput ? userInput.value.trim() : "";
-          const password = (passInput && passInput.value.trim()) ? passInput.value.trim() : savedPassword;
+      // 1. CREATE ACCOUNT HANDLER
+      createForm.addEventListener("submit", function (e) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
 
-          if (!username) {
-            if (msgEl) {
-              msgEl.textContent = "Please enter a username.";
-              msgEl.className = "bs-auth-msg error";
-            }
-            return;
-          }
+        const username = createUser.value.trim();
+        const password = createPass.value;
 
-          localStorage.setItem(PASS_KEY, password);
-          localStorage.setItem(USER_KEY, username);
+        if (!username) {
+          setMessage(createMsg, "Please enter a username.", "error");
+          return;
+        }
+        if (password.length < 4) {
+          setMessage(createMsg, "Password must be at least 4 characters.", "error");
+          return;
+        }
 
-          const pill = document.querySelector("#hub-view .user-pill");
-          if (pill) {
-            pill.innerHTML = '<i class="fa-solid fa-circle-user"></i> ';
-            pill.appendChild(document.createTextNode(username));
-          }
+        const accounts = loadAccounts();
+        const key = username.toLowerCase();
 
-          if (msgEl) {
-            msgEl.textContent = "Login successful!";
-            msgEl.className = "bs-auth-msg success";
-          }
+        if (accounts[key]) {
+          setMessage(createMsg, "This username already exists. Please login or choose another.", "error");
+          return;
+        }
 
+        // Save the new account
+        accounts[key] = { username: username, password: password };
+        saveAccounts(accounts);
+
+        // Reset both forms and automatically switch to Login so the user logs in
+        createForm.reset();
+        loginForm.reset();
+        switchMode("login");
+        setMessage(
+          loginMsg,
+          'Account "' + username + '" created! Now enter your username and password to login.',
+          "success"
+        );
+      }, true);
+
+      // 2. LOGIN HANDLER
+      loginForm.addEventListener("submit", function (e) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+
+        const username = loginUser.value.trim();
+        const password = loginPass.value;
+
+        if (!username || !password) {
+          setMessage(loginMsg, "Please enter both username and password.", "error");
+          return;
+        }
+
+        const accounts = loadAccounts();
+        const account = accounts[username.toLowerCase()];
+
+        if (!account) {
+          setMessage(loginMsg, "Account not found. Please create an account first.", "error");
+          return;
+        }
+
+        if (account.password !== password) {
+          setMessage(loginMsg, "Incorrect password. Please try again.", "error");
+          return;
+        }
+
+        // Valid credentials -> open BuildSphere 3D
+        localStorage.setItem(CURRENT_USER_KEY, account.username);
+
+        const pill = document.querySelector("#hub-view .user-pill");
+        if (pill) {
+          pill.innerHTML = '<i class="fa-solid fa-circle-user"></i> ';
+          pill.appendChild(document.createTextNode(account.username));
+        }
+
+        setMessage(loginMsg, "Login successful! Opening BuildSphere 3D...", "success");
+        setTimeout(() => {
           if (overlay) overlay.classList.add("hidden");
-        }, true);
-      }
+        }, 250);
+      }, true);
     })();
   </script>
 
-  <!-- ======================================================================
-       VIEW 2: MODE SELECTION HUB (EMPLOYEE SECTION RIGHT BEFORE CIVIL)
-       ====================================================================== -->
-  <div id="hub-view">
-    <div class="top-nav">
-      <div class="brand"><i class="fa-solid fa-cube"></i> BuildSphere <span>3D</span></div>
-      <div class="user-pill"><i class="fa-solid fa-circle-user"></i> Architect Studio</div>
-    </div>
 
-    <div class="hub-container">
-      <div class="hub-header">
-        <h1>Select Engineering Pipeline</h1>
-        <p>Survey urban plots by drone directly on satellite maps, build multi-design 3D villas, connect with verified experts, or plan civil &amp; electrical services</p>
-      </div>
-
-      <div class="hub-grid">
-        <!-- PIPELINE 1: REAL-WORLD 3D HOUSE + INTEGRATED DRONE SURVEY ON MAP -->
-        <div class="hub-card primary-card" id="btn-mode-realworld">
-          <div class="card-tag">Pipeline 1 • Drone + 3D</div>
-          <div class="card-icon"><i class="fa-solid fa-map-location-dot"></i></div>
-          <h3>Real World 3D House &amp; Drone Survey</h3>
-          <p>Select vacant urban Indian plots on live Google Hybrid Satellite, auto-block existing buildings &amp; rural zones, run a simulated drone survey directly on the map, and generate any of 10 luxury 3D house designs floor by floor.</p>
-          <ul class="feature-bullets">
-            <li><i class="fa-solid fa-check"></i> Built-in Drone Survey &amp; Telemetry Directly on Satellite Map</li>
-            <li><i class="fa-solid fa-check"></i> Auto-Restricts Existing Buildings, Farmland &amp; Rural Areas</li>
-            <li><i class="fa-solid fa-check"></i> Stage-by-Stage 1st &amp; 2nd Floor Approval + 10 Architectural Models</li>
-            <li><i class="fa-solid fa-check"></i> Ground Street View, 360° Turntable &amp; BGMI FPP Walkthrough</li>
-          </ul>
-          <button type="button" class="hub-btn">Launch Real-World Studio <i class="fa-solid fa-arrow-right"></i></button>
-        </div>
-
-        <!-- PIPELINE 2: EMPLOYEE & COMPANY DIRECTORY (RIGHT BEFORE CIVIL CONSEQUENCE) -->
-        <div class="hub-card emp-hub-card" id="btn-mode-employees">
-          <div class="card-tag emp-tag">Pipeline 2 • Experts</div>
-          <div class="card-icon emp-icon"><i class="fa-solid fa-users-gear"></i></div>
-          <h3>Employee &amp; Company Directory</h3>
-          <p>Browse verified civil engineers, 3D residential architects, structural consultants, MEP leads, and interior/pooja designers. Review credentials, update or add partners, and send project requests directly to their company or group.</p>
-          <ul class="feature-bullets">
-            <li><i class="fa-solid fa-check"></i> Verified Professionals Across Civil, 3D Design, MEP &amp; Interiors</li>
-            <li><i class="fa-solid fa-check"></i> Company Groups, Contact Details, Ratings &amp; Live Profile Editor</li>
-            <li><i class="fa-solid fa-check"></i> Direct Approach Modal to Send Requests to Respective Groups</li>
-            <li><i class="fa-solid fa-check"></i> Live Sent Requests History Tracker</li>
-          </ul>
-          <button type="button" class="hub-btn emp-hub-btn">Open Employee Directory <i class="fa-solid fa-arrow-right"></i></button>
-        </div>
+   
 
         <!-- PIPELINE 3: CIVIL CONSEQUENCE -->
         <div class="hub-card civil-card" id="btn-mode-civil">
@@ -323,20 +462,11 @@
           <button type="button" class="map-pan-btn" id="btn-pan-down" title="Pan Down"><i class="fa-solid fa-arrow-down"></i></button>
         </div>
 
-        <div class="map-style-toggle">
-          <button type="button" id="btn-layer-hybrid" class="layer-btn active">Google Hybrid</button>
-          <button type="button" id="btn-layer-sat" class="layer-btn">Satellite Only</button>
-          <button type="button" id="btn-layer-roads" class="layer-btn">Streets</button>
-        </div>
+         
 
         <!-- Toggle Integrated Drone Survey Panel -->
         <button type="button" class="secondary-btn" id="btn-toggle-drone-hud" title="Show/Hide Drone Survey Controls">
           <i class="fa-solid fa-helicopter"></i> Drone Survey
-        </button>
-
-        <!-- Ground / Street View Toggle Button -->
-        <button type="button" class="secondary-btn" id="btn-ground-view" title="Simulate Google Ground / Street View">
-          <i class="fa-solid fa-street-view"></i> Ground View
         </button>
 
         <button type="button" id="btn-confirm-site" class="action-btn-green">
@@ -355,7 +485,34 @@
           </div>
           <span id="dm-sim-badge" class="dm-badge-idle">SIMULATED</span>
         </div>
+<!-- KARNATAKA e-KHATA PROPERTY VERIFICATION (REPLACES GOOGLE PLATFORM) -->
+        <div class="ek-box">
+          <div class="ek-box-head">
+            <span><i class="fa-solid fa-file-shield"></i> Karnataka e-Khata Verify</span>
+            <a href="https://eaasthi.karnataka.gov.in/" target="_blank" rel="noopener" class="ek-portal-link">e-Aasthi Portal ↗</a>
+          </div>
 
+          <div class="ek-input-row">
+            <input type="text" id="ek-epid-input" placeholder="Enter 10-digit ePID (e.g. 9256478493)" maxlength="12" />
+            <button type="button" id="ek-verify-btn" class="dm-btn dm-btn-blue">Verify</button>
+          </div>
+
+          <div class="ek-demo-label">Judge Demo Owners (1-Click Test):</div>
+          <div class="ek-demo-grid">
+            <button type="button" class="ek-demo-btn ok" data-epid="9256478493">✅ Kalaburagi 40×60 (A-Khata)</button>
+            <button type="button" class="ek-demo-btn ok" data-epid="1048293710">✅ Bidar 30×40 (A-Khata)</button>
+            <button type="button" class="ek-demo-btn ok" data-epid="5583920147">✅ Bengaluru 50×80 (A-Khata)</button>
+            <button type="button" class="ek-demo-btn bad" data-epid="7741209854">⛔ B-Khata (Blocked)</button>
+            <button type="button" class="ek-demo-btn bad" data-epid="6632019485">⛔ Built House (Blocked)</button>
+          </div>
+
+          <label class="ek-pdf-btn">
+            <i class="fa-solid fa-file-pdf"></i> Upload Official e-Khata PDF
+            <input type="file" id="ek-pdf-upload" accept=".pdf" hidden />
+          </label>
+
+          <div id="ek-result-card" class="ek-hidden"></div>
+        </div>
         <!-- Zone Validation Banner (Blocks Existing Buildings & Rural Areas) -->
         <div id="dm-zone-banner" class="dm-zone dm-zone-neutral">
           <strong id="dm-zone-title">Click a vacant urban plot on the map</strong>
@@ -1303,3 +1460,8 @@
   </script>
 </body>
 </html>
+<script src="drone-survey.js"></script>
+<script src="ekhata.js"></script>
+<script src="app.js"></script>
+<script src="employees.js"></script>
+<script src="floor-approval.js"></script>

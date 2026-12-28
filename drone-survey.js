@@ -25,6 +25,7 @@
 
   // Map overlay layers
   let plotRectLayer = null;
+  let plotLabelMarker = null;
   let restrictedFootprintsLayer = null;
   let flightGridLayer = null;
   let droneMarker = null;
@@ -344,24 +345,37 @@
     };
   }
 
-  function drawPlotBox(colorHex) {
-    if (!state.map || state.lat === null) return;
-    if (plotRectLayer) state.map.removeLayer(plotRectLayer);
+ function drawPlotBox(colorHex, labelText = "") {
+  if (!state.map || state.lat === null) return;
+  if (plotRectLayer) state.map.removeLayer(plotRectLayer);
+  if (plotLabelMarker) state.map.removeLayer(plotLabelMarker);
 
-    const b = getPlotBounds(state.lat, state.lng);
-    plotRectLayer = L.rectangle(
-      [
-        [b.minLat, b.minLng],
-        [b.maxLat, b.maxLng]
-      ],
-      {
-        color: colorHex,
-        fillColor: colorHex,
-        fillOpacity: 0.24,
-        weight: 2.5
-      }
-    ).addTo(state.map);
-  }
+  const b = getPlotBounds(state.lat, state.lng);
+  plotRectLayer = L.rectangle(
+    [
+      [b.minLat, b.minLng],
+      [b.maxLat, b.maxLng]
+    ],
+    {
+      color: colorHex,
+      fillColor: colorHex,
+      fillOpacity: 0.3,
+      weight: 3
+    }
+  ).addTo(state.map);
+
+  // Permanent visible pin & label right on top of the selected plot
+  const caption = labelText || `📍 Selected Plot: ${state.widthFt}×${state.depthFt} ft`;
+  plotLabelMarker = L.circleMarker([state.lat, state.lng], {
+    radius: 7,
+    color: "#ffffff",
+    fillColor: colorHex,
+    fillOpacity: 1,
+    weight: 2
+  })
+    .bindTooltip(caption, { permanent: true, direction: "top", offset: [0, -10] })
+    .addTo(state.map);
+} 
 
   function drawFlightGrid() {
     if (!state.map || state.lat === null) return;
