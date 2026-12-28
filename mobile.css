@@ -1,0 +1,522 @@
+/* ==========================================================================
+   mobile.css — Full Mobile & Tablet Responsive Layer for BuildSphere 3D
+   Covers: Login, Hub, Map + e-Khata/Drone Drawer, 3D Studio, Floor Approval,
+           Civil Consequence (250 items + BOQ), and Electrical Hub (100 items)
+   ========================================================================== */
+
+/* Global Mobile Touch & Viewport Stability */
+html,
+body {
+  max-width: 100vw;
+  overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#webgl-canvas {
+  touch-action: none; /* Prevents page scroll/pull-to-refresh while rotating 3D house */
+}
+
+/* Mobile-only UI helpers (hidden on desktop) */
+.mob-only {
+  display: none !important;
+}
+
+/* ==========================================================================
+   TABLET & MOBILE BREAKPOINT (<= 900px)
+   ========================================================================== */
+@media (max-width: 900px) {
+  .mob-only {
+    display: inline-flex !important;
+  }
+
+  /* Prevent iOS Safari from auto-zooming when tapping text inputs */
+  input[type="text"],
+  input[type="password"],
+  input[type="number"],
+  input[type="email"],
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+
+  /* ------------------------------------------------------------------------
+     1. LOGIN / CREATE ACCOUNT OVERLAY
+     ------------------------------------------------------------------------ */
+  .bs-auth-overlay {
+    align-items: flex-start;
+    overflow-y: auto;
+    padding: 16px 14px 28px;
+    height: 100dvh;
+    box-sizing: border-box;
+  }
+
+  .bs-auth-card {
+    margin: auto 0;
+    padding: 22px 18px;
+    max-width: 100%;
+  }
+
+  /* ------------------------------------------------------------------------
+     2. MODE SELECTION HUB (#hub-view)
+     ------------------------------------------------------------------------ */
+  #hub-view .top-nav {
+    padding: 12px 14px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  #hub-view .hub-container {
+    padding: 18px 14px 40px !important;
+  }
+
+  #hub-view .hub-header h1 {
+    font-size: 1.55rem !important;
+    line-height: 1.25;
+  }
+
+  #hub-view .hub-header p {
+    font-size: 0.9rem !important;
+  }
+
+  #hub-view .hub-grid {
+    grid-template-columns: 1fr !important;
+    gap: 14px !important;
+  }
+
+  #hub-view .hub-card {
+    padding: 18px 16px !important;
+  }
+
+  /* ------------------------------------------------------------------------
+     3. 3D WORKSPACE & SATELLITE MAP (#workspace-view)
+     ------------------------------------------------------------------------ */
+  #workspace-view {
+    height: 100dvh !important;
+    width: 100vw !important;
+    overflow: hidden !important;
+  }
+
+  #map-wrapper.map-state-fullscreen {
+    height: 100dvh !important;
+    width: 100vw !important;
+  }
+
+  /* Compact, non-overlapping Map Header */
+  .map-controls-header {
+    padding: 8px 10px !important;
+    gap: 6px !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+  }
+
+  .map-controls-header .search-bar-wrap {
+    width: 100% !important;
+    min-width: 0 !important;
+    flex: 1 1 100% !important;
+  }
+
+  .map-controls-header .search-bar-wrap input {
+    min-width: 0 !important;
+    font-size: 14px !important;
+  }
+
+  /* Hide desktop arrow pan buttons (phones pan natively with finger drag) */
+  .map-controls-header .map-pan-tools {
+    display: none !important;
+  }
+
+  .map-controls-header .map-style-toggle {
+    display: flex;
+    overflow-x: auto;
+    max-width: 100%;
+    gap: 4px;
+    scrollbar-width: none;
+  }
+
+  .map-controls-header .layer-btn,
+  .map-controls-header .secondary-btn,
+  .map-controls-header .action-btn-green {
+    padding: 7px 10px !important;
+    font-size: 11.5px !important;
+    white-space: nowrap !important;
+  }
+
+  #btn-confirm-site {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  /* Collapsible Bottom Sheet for e-Khata & Drone Survey HUD */
+  #drone-map-hud.dm-hud {
+    top: auto !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    border-radius: 18px 18px 0 0 !important;
+    max-height: 54dvh !important;
+    padding: 8px 14px 18px !important;
+    transition: max-height 0.25s ease, transform 0.25s ease;
+    z-index: 1200 !important;
+  }
+
+  #drone-map-hud.dm-hud.mob-sheet-collapsed {
+    max-height: 52px !important;
+    overflow: hidden !important;
+  }
+
+  .mob-sheet-handle {
+    display: flex !important;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 6px 4px 10px;
+    margin-bottom: 6px;
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+    color: #38bdf8;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .mob-sheet-pill {
+    width: 38px;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.55);
+    margin: 0 auto 4px;
+    display: block;
+  }
+
+  .ek-demo-grid {
+    grid-template-columns: 1fr 1fr !important;
+  }
+
+  /* Compact Corner Minimap when viewing the 3D House */
+  #map-wrapper:not(.map-state-fullscreen) {
+    width: 108px !important;
+    height: 108px !important;
+    bottom: 74px !important;
+    right: 10px !important;
+    top: auto !important;
+    left: auto !important;
+    border-radius: 12px !important;
+  }
+
+  #map-wrapper:not(.map-state-fullscreen) .expand-prompt {
+    font-size: 10px !important;
+    padding: 3px 6px !important;
+  }
+
+  /* 3D Studio Top Floating Toolbar — Single Horizontal Scroll Row */
+  .floating-header {
+    top: 8px !important;
+    left: 8px !important;
+    right: 8px !important;
+    width: calc(100vw - 16px) !important;
+    max-width: none !important;
+    transform: none !important;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    gap: 6px !important;
+    padding: 6px 8px !important;
+    scrollbar-width: none;
+  }
+
+  .floating-header::-webkit-scrollbar,
+  .camera-hud-bar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .floating-header .project-indicator {
+    display: none !important;
+  }
+
+  .floating-header button {
+    flex: 0 0 auto !important;
+    white-space: nowrap !important;
+    padding: 8px 11px !important;
+    font-size: 12px !important;
+  }
+
+  /* 3D Studio Bottom Camera Controls — Single Horizontal Scroll Row */
+  .camera-hud-bar {
+    bottom: 10px !important;
+    left: 8px !important;
+    right: 8px !important;
+    width: calc(100vw - 16px) !important;
+    max-width: none !important;
+    transform: none !important;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    gap: 6px !important;
+    padding: 6px 8px !important;
+    scrollbar-width: none;
+  }
+
+  .camera-hud-bar .cam-hud-btn,
+  .camera-hud-bar .angle-btn {
+    flex: 0 0 auto !important;
+    white-space: nowrap !important;
+    padding: 7px 10px !important;
+    font-size: 11.5px !important;
+  }
+
+  .camera-angle-presets {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    gap: 5px !important;
+  }
+
+  /* 2-Stage Floor Approval Card on Mobile */
+  #floor-approval-panel.fa-panel {
+    top: 62px !important;
+    left: 10px !important;
+    right: 10px !important;
+    width: auto !important;
+    max-width: 360px !important;
+    max-height: 46dvh !important;
+    overflow-y: auto !important;
+    padding: 12px !important;
+  }
+
+  #fa-reopen-pill.fa-reopen-pill {
+    top: 62px !important;
+    left: 10px !important;
+    padding: 7px 12px !important;
+    font-size: 11.5px !important;
+  }
+
+  /* Active e-Khata Site Badge in 3D Studio (Compact on Mobile) */
+  #ek-active-site-badge {
+    bottom: 72px !important;
+    left: 10px !important;
+    right: 128px !important;
+    max-width: none !important;
+    padding: 7px 9px !important;
+    font-size: 10.5px !important;
+    line-height: 1.35 !important;
+  }
+
+  /* FPP Banner & Mobile Virtual D-Pad */
+  #fpp-banner {
+    top: 8px !important;
+    left: 8px !important;
+    right: 8px !important;
+    width: calc(100vw - 16px) !important;
+    transform: none !important;
+    flex-direction: column !important;
+    gap: 6px !important;
+    padding: 8px 10px !important;
+    font-size: 11px !important;
+  }
+
+  .mob-fpp-pad {
+    position: fixed;
+    bottom: 76px;
+    left: 14px;
+    z-index: 980;
+    display: grid;
+    grid-template-columns: repeat(3, 46px);
+    grid-template-rows: repeat(2, 46px);
+    gap: 6px;
+    user-select: none;
+    touch-action: none;
+  }
+
+  .mob-fpp-pad.mob-hidden {
+    display: none !important;
+  }
+
+  .mob-fpp-btn {
+    border-radius: 12px;
+    border: 1px solid rgba(56, 189, 248, 0.5);
+    background: rgba(15, 23, 42, 0.85);
+    color: #f8fafc;
+    font-weight: 800;
+    font-size: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    touch-action: none;
+  }
+
+  .mob-fpp-btn:active {
+    background: #0284c7;
+    transform: scale(0.95);
+  }
+
+  /* ------------------------------------------------------------------------
+     4. MODALS (House Specs, Civil Detail, BOQ, Electrical Detail, Blueprints)
+     ------------------------------------------------------------------------ */
+  .modal-overlay {
+    padding: 10px !important;
+    align-items: flex-end !important;
+  }
+
+  .form-modal-card,
+  .detail-modal-card,
+  .gallery-modal-card {
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: 90dvh !important;
+    overflow-y: auto !important;
+    border-radius: 16px !important;
+    margin: 0 !important;
+  }
+
+  .modal-header {
+    padding: 14px 16px !important;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: #0f172a;
+  }
+
+  .modal-header h2 {
+    font-size: 1.05rem !important;
+  }
+
+  .form-grid-layout,
+  .specs-table-grid,
+  .gallery-grid {
+    grid-template-columns: 1fr !important;
+    gap: 10px !important;
+  }
+
+  .boq-table-wrap {
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .boq-table {
+    min-width: 560px;
+    font-size: 12px !important;
+  }
+
+  /* ------------------------------------------------------------------------
+     5. CIVIL CONSEQUENCE & ELECTRICAL DATABASE (#civil-view, #electrical-view)
+     ------------------------------------------------------------------------ */
+  .civil-navbar,
+  .elec-navbar {
+    padding: 12px !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+    height: auto !important;
+    position: sticky !important;
+    top: 0;
+    z-index: 300;
+  }
+
+  .civil-brand h3,
+  .elec-brand h3 {
+    font-size: 1rem !important;
+  }
+
+  .civil-header-stats,
+  .elec-header-stats,
+  .civil-nav-buttons,
+  .elec-nav-buttons {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+    width: 100% !important;
+  }
+
+  .civil-header-stats .stat-pill,
+  .elec-header-stats .stat-pill {
+    font-size: 11.5px !important;
+    padding: 6px 10px !important;
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .civil-nav-buttons button,
+  .elec-nav-buttons button {
+    flex: 1 1 auto;
+    font-size: 12px !important;
+    padding: 8px 10px !important;
+    justify-content: center;
+  }
+
+  /* Collapsible Mobile Sidebar Drawer for Civil & Electrical Filters */
+  .civil-layout-body,
+  .elec-layout-body {
+    display: block !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  .civil-sidebar,
+  .elec-sidebar {
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+    position: relative !important;
+    border-right: none !important;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.2) !important;
+    padding: 12px !important;
+    display: none !important; /* Opened via "Filters & Categories" button */
+  }
+
+  .civil-sidebar.mob-drawer-open,
+  .elec-sidebar.mob-drawer-open {
+    display: block !important;
+  }
+
+  .mob-filter-toggle-btn {
+    width: 100%;
+    padding: 10px 14px;
+    margin-bottom: 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    background: linear-gradient(135deg, rgba(2, 132, 199, 0.25), rgba(37, 99, 235, 0.25));
+    color: #e0f2fe;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .civil-main-content,
+  .elec-main-content {
+    padding: 12px !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  .catalog-toolbar {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+  }
+
+  .civil-cards-grid,
+  .appliance-cards-grid {
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)) !important;
+    gap: 12px !important;
+  }
+}
+
+/* Extra-small phones (<= 440px) */
+@media (max-width: 440px) {
+  .ek-demo-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .civil-cards-grid,
+  .appliance-cards-grid {
+    grid-template-columns: 1fr !important;
+  }
+}

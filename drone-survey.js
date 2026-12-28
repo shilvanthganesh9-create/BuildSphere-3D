@@ -77,64 +77,6 @@
       "Checking Existing Buildings & Urban Zoning...",
       "Inspecting OpenStreetMap building footprints, land-use, and urban boundaries..."
     );
-    // Sync e-Khata Verification Results directly with Map, Drone Survey & 3D House Locks
-    window.addEventListener("buildsphere:ekhata-result", (e) => {
-      const res = e.detail;
-      if (!res || !res.found) {
-        state.siteAllowed = false;
-        state.siteChecked = true;
-        state.blockReason = (res && res.reason) || "Invalid e-Khata ePID.";
-        setZoneBanner("blocked", "⛔ e-KHATA RECORD NOT FOUND", state.blockReason);
-        updateActionLocks();
-        return;
-      }
-
-      const r = res.record;
-      stopDroneSurvey();
-
-      state.lat = r.lat;
-      state.lng = r.lng;
-      state.widthFt = r.widthFt;
-      state.depthFt = r.depthFt;
-      state.plotKey = `${r.widthFt}x${r.depthFt}`;
-
-      // Highlight matching plot dimension chip & update plot area
-      document.querySelectorAll(".dm-chip").forEach((c) => {
-        c.classList.toggle("active", c.dataset.size === state.plotKey);
-      });
-      setText("dm-area", `${r.areaSqFt.toLocaleString()} sq.ft`);
-      setText("dm-elev", `${(340 + Math.abs(Math.sin(r.lat * 12) * 280)).toFixed(1)} m`);
-      updateHUDTelemetry(0, 0, state.battery, `${r.lat.toFixed(5)}, ${r.lng.toFixed(5)}`);
-
-      if (state.map) {
-        state.map.setView([r.lat, r.lng], 18);
-        if (restrictedFootprintsLayer) restrictedFootprintsLayer.clearLayers();
-      }
-
-      state.siteChecked = true;
-
-      if (res.approved) {
-        state.siteAllowed = true;
-        state.blockReason = "";
-        state.zoneLabel = `${r.khataType} • Vacant`;
-        drawPlotBox("#10b981");
-        drawFlightGrid();
-        setZoneBanner("allowed", `✅ e-KHATA VERIFIED: ${r.ownerName}`, res.reason);
-      } else {
-        state.siteAllowed = false;
-        state.blockReason = res.reason;
-        state.zoneLabel = r.khataType === "B-Khata" ? "B-Khata Blocked" : "Built Structure";
-        drawPlotBox("#ef4444");
-        if (flightGridLayer && state.map) {
-          state.map.removeLayer(flightGridLayer);
-          flightGridLayer = null;
-        }
-        setZoneBanner("blocked", `⛔ e-KHATA BLOCKED: ${r.ownerName}`, res.reason);
-      }
-
-      setText("dm-zone-type", state.zoneLabel);
-      updateActionLocks();
-    });
     updateActionLocks();
 
     // Draw temporary blue boundary while checking
@@ -158,7 +100,7 @@
       state.siteAllowed = false;
       state.blockReason = overpassCheck.reason;
       state.zoneLabel = overpassCheck.tag || "Restricted";
-      drawPlotBox("#ef4444");
+      drawPlotBox("#ef4444", `⛔ ${state.zoneLabel}`);
       setZoneBanner("blocked", "⛔ RESTRICTED SITE — CANNOT BUILD HERE", overpassCheck.reason);
     }
     // 2nd Priority Block: Rural Village / Hamlet / Agricultural Zone
@@ -166,7 +108,7 @@
       state.siteAllowed = false;
       state.blockReason = nominatimCheck.reason;
       state.zoneLabel = nominatimCheck.zoneType;
-      drawPlotBox("#ef4444");
+      drawPlotBox("#ef4444", `⛔ ${state.zoneLabel}`);
       setZoneBanner("blocked", "⛔ RURAL / NON-URBAN AREA RESTRICTED", nominatimCheck.reason);
     }
     // Approved Vacant Urban Plot
@@ -174,7 +116,7 @@
       state.siteAllowed = true;
       state.blockReason = "";
       state.zoneLabel = nominatimCheck.zoneType || "Urban Vacant";
-      drawPlotBox("#10b981");
+      drawPlotBox("#10b981", `✅ ${state.widthFt}×${state.depthFt} ft • ${state.zoneLabel}`);
       drawFlightGrid();
       setZoneBanner(
         "allowed",
@@ -345,37 +287,37 @@
     };
   }
 
- function drawPlotBox(colorHex, labelText = "") {
-  if (!state.map || state.lat === null) return;
-  if (plotRectLayer) state.map.removeLayer(plotRectLayer);
-  if (plotLabelMarker) state.map.removeLayer(plotLabelMarker);
+  function drawPlotBox(colorHex, labelText = "") {
+    if (!state.map || state.lat === null) return;
+    if (plotRectLayer) state.map.removeLayer(plotRectLayer);
+    if (plotLabelMarker) state.map.removeLayer(plotLabelMarker);
 
-  const b = getPlotBounds(state.lat, state.lng);
-  plotRectLayer = L.rectangle(
-    [
-      [b.minLat, b.minLng],
-      [b.maxLat, b.maxLng]
-    ],
-    {
-      color: colorHex,
+    const b = getPlotBounds(state.lat, state.lng);
+    plotRectLayer = L.rectangle(
+      [
+        [b.minLat, b.minLng],
+        [b.maxLat, b.maxLng]
+      ],
+      {
+        color: colorHex,
+        fillColor: colorHex,
+        fillOpacity: 0.3,
+        weight: 3
+      }
+    ).addTo(state.map);
+
+    // Permanent visible pin & label right on top of the selected plot
+    const caption = labelText || `📍 Selected Plot: ${state.widthFt}×${state.depthFt} ft`;
+    plotLabelMarker = L.circleMarker([state.lat, state.lng], {
+      radius: 7,
+      color: "#ffffff",
       fillColor: colorHex,
-      fillOpacity: 0.3,
-      weight: 3
-    }
-  ).addTo(state.map);
-
-  // Permanent visible pin & label right on top of the selected plot
-  const caption = labelText || `📍 Selected Plot: ${state.widthFt}×${state.depthFt} ft`;
-  plotLabelMarker = L.circleMarker([state.lat, state.lng], {
-    radius: 7,
-    color: "#ffffff",
-    fillColor: colorHex,
-    fillOpacity: 1,
-    weight: 2
-  })
-    .bindTooltip(caption, { permanent: true, direction: "top", offset: [0, -10] })
-    .addTo(state.map);
-} 
+      fillOpacity: 1,
+      weight: 2
+    })
+      .bindTooltip(caption, { permanent: true, direction: "top", offset: [0, -10] })
+      .addTo(state.map);
+  }
 
   function drawFlightGrid() {
     if (!state.map || state.lat === null) return;
@@ -439,7 +381,7 @@
     document.getElementById("dm-start-btn").disabled = true;
     document.getElementById("dm-stop-btn").disabled = false;
 
-    // Place Drone Marker & Scanning Footprint Box on Google Satellite Map
+    // Place Drone Marker & Scanning Footprint Box on Satellite Map
     droneMarker = L.marker(waypoints[0], { icon: createDroneIcon(), zIndexOffset: 1000 }).addTo(state.map);
     scanFootprintLayer = L.circle(waypoints[0], {
       radius: 4.5,
@@ -618,7 +560,7 @@
             alert(
               state.siteChecked
                 ? `Construction Restricted:\n${state.blockReason}`
-                : "Please click a vacant urban plot on the map first so BuildSphere3D can verify no existing building or rural restriction blocks it."
+                : "Please click a vacant urban plot on the map or verify an e-Khata record first."
             );
           }
         },
@@ -649,7 +591,7 @@
       });
     });
 
-    // Draw custom 4-corner polygon boundary on Google Satellite Map
+    // Draw custom 4-corner polygon boundary on Satellite Map
     const drawBtn = document.getElementById("dm-draw-poly-btn");
     if (drawBtn) {
       drawBtn.addEventListener("click", () => {
@@ -686,6 +628,74 @@
         reader.onload = (ev) => addThumbnail(ev.target.result, file.name);
         reader.readAsDataURL(file);
       });
+    });
+
+    // Sync e-Khata Verification Results directly with Map, Drone Survey & 3D House Locks
+    window.addEventListener("buildsphere:ekhata-result", (e) => {
+      const res = e.detail;
+      if (!res || !res.found) {
+        state.siteAllowed = false;
+        state.siteChecked = true;
+        state.blockReason = (res && res.reason) || "Invalid e-Khata ePID.";
+        setZoneBanner("blocked", "⛔ e-KHATA RECORD NOT FOUND", state.blockReason);
+        updateActionLocks();
+        return;
+      }
+
+      const r = res.record;
+      stopDroneSurvey();
+
+      state.lat = r.lat;
+      state.lng = r.lng;
+      state.widthFt = r.widthFt;
+      state.depthFt = r.depthFt;
+      state.plotKey = `${r.widthFt}x${r.depthFt}`;
+
+      // Highlight matching plot dimension chip & update plot area
+      document.querySelectorAll(".dm-chip").forEach((c) => {
+        c.classList.toggle("active", c.dataset.size === state.plotKey);
+      });
+      setText("dm-area", `${r.areaSqFt.toLocaleString()} sq.ft`);
+      setText("dm-elev", `${(340 + Math.abs(Math.sin(r.lat * 12) * 280)).toFixed(1)} m`);
+      updateHUDTelemetry(0, 0, state.battery, `${r.lat.toFixed(5)}, ${r.lng.toFixed(5)}`);
+
+      if (state.map) {
+        state.map.invalidateSize();
+        state.map.setView([r.lat, r.lng], 18);
+        // Mobile-aware pan offset so the highlighted plot stays clearly visible
+        setTimeout(() => {
+          if (window.innerWidth <= 900) {
+            state.map.panBy([0, 120]);
+          } else {
+            state.map.panBy([140, 0]);
+          }
+        }, 80);
+        if (restrictedFootprintsLayer) restrictedFootprintsLayer.clearLayers();
+      }
+
+      state.siteChecked = true;
+
+      if (res.approved) {
+        state.siteAllowed = true;
+        state.blockReason = "";
+        state.zoneLabel = `${r.khataType} • Vacant`;
+        drawPlotBox("#10b981", `✅ ${r.widthFt}×${r.depthFt} ft • ${r.ownerName} (${r.ward})`);
+        drawFlightGrid();
+        setZoneBanner("allowed", `✅ e-KHATA VERIFIED: ${r.ownerName}`, res.reason);
+      } else {
+        state.siteAllowed = false;
+        state.blockReason = res.reason;
+        state.zoneLabel = r.khataType === "B-Khata" ? "B-Khata Blocked" : "Built Structure";
+        drawPlotBox("#ef4444", `⛔ ${state.zoneLabel} • ${r.ownerName}`);
+        if (flightGridLayer && state.map) {
+          state.map.removeLayer(flightGridLayer);
+          flightGridLayer = null;
+        }
+        setZoneBanner("blocked", `⛔ e-KHATA BLOCKED: ${r.ownerName}`, res.reason);
+      }
+
+      setText("dm-zone-type", state.zoneLabel);
+      updateActionLocks();
     });
 
     updateActionLocks();

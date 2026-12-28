@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>BuildSphere 3D | Professional Architectural, Civil & Electrical Studio</title>
 
   <!-- Fonts & Icons -->
@@ -14,17 +14,14 @@
   <!-- Leaflet GIS Map Engine CSS -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 
-  <!-- Main, Drone Map Overlay & Employee Stylesheets -->
+  <!-- Main, Drone Map Overlay & Mobile Responsive Stylesheets -->
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="drone-survey.css">
-  <link rel="stylesheet" href="employees.css">
+  <link rel="stylesheet" href="mobile.css">
 </head>
 <body>
 
   <!-- ======================================================================
-       VIEW 1: BUILDSPHERE 3D LOGIN OVERLAY (USERNAME + SAVED PASSWORD)
-       ====================================================================== -->
-    <!-- ======================================================================
        VIEW 1: BUILDSPHERE 3D LOGIN & CREATE ACCOUNT OVERLAY
        ====================================================================== -->
   <div id="auth-overlay" class="bs-auth-overlay">
@@ -289,7 +286,6 @@
         }
       }
 
-      // Tab and bottom switch links (capture phase prevents old app.js handlers from clashing)
       tabLogin.addEventListener("click", (e) => {
         e.stopImmediatePropagation();
         switchMode("login");
@@ -307,7 +303,6 @@
         linkToLogin.addEventListener("click", () => switchMode("login"));
       }
 
-      // Show / Hide password toggles for both Login and Create Account
       document.querySelectorAll("#auth-overlay .bs-eye-btn").forEach((btn) => {
         btn.addEventListener("click", function (e) {
           e.stopImmediatePropagation();
@@ -345,11 +340,9 @@
           return;
         }
 
-        // Save the new account
         accounts[key] = { username: username, password: password };
         saveAccounts(accounts);
 
-        // Reset both forms and automatically switch to Login so the user logs in
         createForm.reset();
         loginForm.reset();
         switchMode("login");
@@ -386,7 +379,6 @@
           return;
         }
 
-        // Valid credentials -> open BuildSphere 3D
         localStorage.setItem(CURRENT_USER_KEY, account.username);
 
         const pill = document.querySelector("#hub-view .user-pill");
@@ -403,12 +395,40 @@
     })();
   </script>
 
+  <!-- ======================================================================
+       VIEW 2: MODE SELECTION HUB (3 PIPELINES)
+       ====================================================================== -->
+  <div id="hub-view">
+    <div class="top-nav">
+      <div class="brand"><i class="fa-solid fa-cube"></i> BuildSphere <span>3D</span></div>
+      <div class="user-pill"><i class="fa-solid fa-circle-user"></i> Architect Studio</div>
+    </div>
 
-   
+    <div class="hub-container">
+      <div class="hub-header">
+        <h1>Select Engineering Pipeline</h1>
+        <p>Verify plots with Karnataka e-Khata &amp; drone survey, construct multi-design 3D villas, estimate civil structures, or plan building services</p>
+      </div>
 
-        <!-- PIPELINE 3: CIVIL CONSEQUENCE -->
+      <div class="hub-grid">
+        <!-- PIPELINE 1: REAL-WORLD 3D HOUSE + e-KHATA & INTEGRATED DRONE SURVEY -->
+        <div class="hub-card primary-card" id="btn-mode-realworld">
+          <div class="card-tag">Pipeline 1 • e-Khata + Drone + 3D</div>
+          <div class="card-icon"><i class="fa-solid fa-map-location-dot"></i></div>
+          <h3>Real World 3D House &amp; Drone Survey</h3>
+          <p>Verify vacant urban plots with Karnataka e-Khata records, auto-block B-Khata, existing buildings &amp; rural zones, run a simulated drone survey directly on the map, and generate any of 10 luxury 3D house designs floor by floor.</p>
+          <ul class="feature-bullets">
+            <li><i class="fa-solid fa-check"></i> Karnataka e-Khata Verification (ePID Lookup &amp; PDF Upload)</li>
+            <li><i class="fa-solid fa-check"></i> Built-in Drone Survey &amp; Auto-Restriction of Buildings &amp; Rural Zones</li>
+            <li><i class="fa-solid fa-check"></i> Stage-by-Stage 1st &amp; 2nd Floor Approval + 10 Architectural Models</li>
+            <li><i class="fa-solid fa-check"></i> Ground Street View, 360° Turntable &amp; BGMI FPP Walkthrough</li>
+          </ul>
+          <button type="button" class="hub-btn">Launch Real-World Studio <i class="fa-solid fa-arrow-right"></i></button>
+        </div>
+
+        <!-- PIPELINE 2: CIVIL CONSEQUENCE -->
         <div class="hub-card civil-card" id="btn-mode-civil">
-          <div class="card-tag civil-tag">Pipeline 3</div>
+          <div class="card-tag civil-tag">Pipeline 2</div>
           <div class="card-icon civil-icon"><i class="fa-solid fa-trowel-bricks"></i></div>
           <h3>Civil consequence</h3>
           <p>Access the complete 250-item Indian Civil Materials Database. Includes Cement, TMT Steel, Sand, Aggregates, Bricks/Blocks, RMC, Tiles, Granite/Marble, Waterproofing, Paints, and Plumbing with realistic product visuals, IS standards, and live BOQ estimation.</p>
@@ -421,9 +441,9 @@
           <button type="button" class="hub-btn civil-btn">Open Civil Database <i class="fa-solid fa-arrow-right"></i></button>
         </div>
 
-        <!-- PIPELINE 4: ELECTRICAL CONSEQUENCE -->
+        <!-- PIPELINE 3: ELECTRICAL CONSEQUENCE -->
         <div class="hub-card electrical-card" id="btn-mode-electrical">
-          <div class="card-tag electrical-tag">Pipeline 4</div>
+          <div class="card-tag electrical-tag">Pipeline 3</div>
           <div class="card-icon electrical-icon"><i class="fa-solid fa-bolt-lightning"></i></div>
           <h3>Information regarding electrical applicance</h3>
           <p>Browse the verified 100-item electrical catalog featuring market leaders (Havells India Limited, Legrand India, Schneider Electric, Daikin, Bosch, Polycab). Inspect accurate visuals, calculate connected kW load, and filter room-wise.</p>
@@ -440,12 +460,12 @@
   </div>
 
   <!-- ======================================================================
-       VIEW 3: MAIN 3D WORKSPACE (GOOGLE MAP + INTEGRATED DRONE SURVEY + 10 3D MODELS)
+       VIEW 3: MAIN 3D WORKSPACE (MAP + e-KHATA + DRONE SURVEY + 10 3D MODELS)
        ====================================================================== -->
   <div id="workspace-view" class="view-hidden">
     <canvas id="webgl-canvas"></canvas>
 
-    <!-- LIVE GOOGLE SATELLITE MAP CONTAINER WITH INTEGRATED DRONE SURVEY & ZONE RESTRICTIONS -->
+    <!-- LIVE SATELLITE MAP CONTAINER WITH e-KHATA, DRONE SURVEY & ZONE RESTRICTIONS -->
     <div id="map-wrapper" class="map-state-fullscreen">
       <div class="map-controls-header">
         <div class="search-bar-wrap">
@@ -462,11 +482,20 @@
           <button type="button" class="map-pan-btn" id="btn-pan-down" title="Pan Down"><i class="fa-solid fa-arrow-down"></i></button>
         </div>
 
-         
+        <div class="map-style-toggle">
+          <button type="button" id="btn-layer-hybrid" class="layer-btn active">e-Khata Hybrid</button>
+          <button type="button" id="btn-layer-sat" class="layer-btn">Satellite Only</button>
+          <button type="button" id="btn-layer-roads" class="layer-btn">Streets</button>
+        </div>
 
         <!-- Toggle Integrated Drone Survey Panel -->
         <button type="button" class="secondary-btn" id="btn-toggle-drone-hud" title="Show/Hide Drone Survey Controls">
           <i class="fa-solid fa-helicopter"></i> Drone Survey
+        </button>
+
+        <!-- Ground / Street View Toggle Button -->
+        <button type="button" class="secondary-btn" id="btn-ground-view" title="Simulate Site Ground View">
+          <i class="fa-solid fa-street-view"></i> Ground View
         </button>
 
         <button type="button" id="btn-confirm-site" class="action-btn-green">
@@ -476,7 +505,7 @@
 
       <div id="leaflet-map"></div>
 
-      <!-- INTEGRATED DRONE SURVEY & ZONE RESTRICTION OVERLAY (DIRECTLY ON THE MAP) -->
+      <!-- INTEGRATED e-KHATA + DRONE SURVEY & ZONE RESTRICTION OVERLAY (DIRECTLY ON THE MAP) -->
       <aside id="drone-map-hud" class="dm-hud">
         <div class="dm-head">
           <div>
@@ -485,7 +514,8 @@
           </div>
           <span id="dm-sim-badge" class="dm-badge-idle">SIMULATED</span>
         </div>
-<!-- KARNATAKA e-KHATA PROPERTY VERIFICATION (REPLACES GOOGLE PLATFORM) -->
+
+        <!-- KARNATAKA e-KHATA PROPERTY VERIFICATION -->
         <div class="ek-box">
           <div class="ek-box-head">
             <span><i class="fa-solid fa-file-shield"></i> Karnataka e-Khata Verify</span>
@@ -513,6 +543,7 @@
 
           <div id="ek-result-card" class="ek-hidden"></div>
         </div>
+
         <!-- Zone Validation Banner (Blocks Existing Buildings & Rural Areas) -->
         <div id="dm-zone-banner" class="dm-zone dm-zone-neutral">
           <strong id="dm-zone-title">Click a vacant urban plot on the map</strong>
@@ -582,7 +613,7 @@
         </button>
       </aside>
 
-      <div class="minimap-overlay" id="minimap-click-overlay" title="Click to Expand Fullscreen Google Map">
+      <div class="minimap-overlay" id="minimap-click-overlay" title="Click to Expand Fullscreen Map">
         <div class="radar-ping"></div>
         <div class="expand-prompt"><i class="fa-solid fa-up-right-and-down-left-and-up-right-to-sides"></i> Expand Map</div>
       </div>
@@ -593,7 +624,7 @@
       <div class="form-modal-card" style="max-width: 860px;">
         <div class="modal-header">
           <div>
-            <h2><i class="fa-solid fa-street-view"></i> Google Street View &amp; Ground Perspective Simulator</h2>
+            <h2><i class="fa-solid fa-street-view"></i> Site Ground View &amp; Perspective Simulator</h2>
             <p id="ground-modal-location-label">Ground-level eye view at selected site parcel</p>
           </div>
           <button type="button" id="btn-close-ground-modal" class="modal-close">&times;</button>
@@ -646,7 +677,6 @@
       </button>
 
       <button type="button" class="secondary-btn" id="btn-open-form"><i class="fa-solid fa-sliders"></i> Edit Specs</button>
-      <button type="button" class="secondary-btn" id="btn-switch-to-emp-from-ws"><i class="fa-solid fa-users-gear"></i> Employees</button>
       <button type="button" class="secondary-btn" id="btn-switch-to-civil"><i class="fa-solid fa-trowel-bricks"></i> Civil Consequence</button>
       <button type="button" class="secondary-btn" id="btn-switch-to-electrical"><i class="fa-solid fa-bolt"></i> Electrical Hub</button>
       <button type="button" class="secondary-btn" id="btn-back-hub"><i class="fa-solid fa-house"></i> Hub</button>
@@ -919,80 +949,6 @@
   </div>
 
   <!-- ======================================================================
-       VIEW 3B: EMPLOYEE & COMPANY DIRECTORY (RIGHT BEFORE CIVIL CONSEQUENCE)
-       ====================================================================== -->
-  <div id="employee-view" class="view-hidden emp-page-shell">
-    <div class="emp-navbar">
-      <div class="brand"><i class="fa-solid fa-users-gear" style="color:#34d399;"></i> BuildSphere <span>Verified Experts</span></div>
-      <div class="emp-nav-actions">
-        <button type="button" class="secondary-btn" id="btn-emp-to-realworld"><i class="fa-solid fa-cube"></i> 3D Studio &amp; Map</button>
-        <button type="button" class="secondary-btn" id="btn-emp-to-civil"><i class="fa-solid fa-trowel-bricks"></i> Civil Consequence</button>
-        <button type="button" class="secondary-btn" id="btn-emp-to-elec"><i class="fa-solid fa-bolt"></i> Electrical Hub</button>
-        <button type="button" class="secondary-btn" id="btn-back-hub-from-emp"><i class="fa-solid fa-house"></i> Hub</button>
-      </div>
-    </div>
-
-    <section id="employee-directory-section" class="emp-section">
-      <div class="emp-header">
-        <div>
-          <h2>Connect with Verified Experts &amp; Companies</h2>
-          <p>Connect with civil engineers, architects, MEP leads, and interior specialists, or send a direct project request to their respective group or company.</p>
-        </div>
-        <span class="emp-badge" id="emp-count-badge">Verified Directory • 6 Experts</span>
-      </div>
-
-      <!-- Department Filter Tabs -->
-      <div id="emp-filter-bar" class="emp-filter-bar">
-        <button type="button" class="emp-filter-btn active" data-dept="all">All Experts (6)</button>
-        <button type="button" class="emp-filter-btn" data-dept="Civil">Civil &amp; Structural</button>
-        <button type="button" class="emp-filter-btn" data-dept="Architect">3D Architects</button>
-        <button type="button" class="emp-filter-btn" data-dept="MEP">Electrical &amp; Plumbing</button>
-        <button type="button" class="emp-filter-btn" data-dept="Interior">Interiors &amp; Vastu</button>
-      </div>
-
-      <!-- Employee Cards Grid -->
-      <div id="employee-grid" class="emp-grid"></div>
-
-      <!-- User Sent Requests History -->
-      <div id="sent-requests-box" class="sent-requests-box emp-hidden">
-        <h3>Your Sent Requests to Groups / Companies</h3>
-        <div id="sent-requests-list"></div>
-      </div>
-    </section>
-  </div>
-
-  <!-- MODAL: APPROACH EMPLOYEE & SEND REQUEST TO COMPANY -->
-  <div id="emp-request-modal" class="emp-modal-overlay emp-hidden">
-    <div class="emp-modal-card">
-      <div class="emp-modal-header">
-        <h3 id="emp-modal-title">Send Request</h3>
-        <button id="emp-modal-close" type="button">&times;</button>
-      </div>
-
-      <div id="emp-target-info" class="emp-target-banner"></div>
-
-      <form id="emp-request-form">
-        <label>Your Full Name</label>
-        <input id="req-user-name" type="text" placeholder="Enter your full name" required />
-
-        <label>Your Phone or Email</label>
-        <input id="req-user-contact" type="text" placeholder="e.g., +91 98765 43210 or name@email.com" required />
-
-        <label>Plot Size &amp; City</label>
-        <input id="req-user-plot" type="text" placeholder="e.g., 40×60 ft, Kalaburagi / Bengaluru" required />
-
-        <label>Project Requirement / Message</label>
-        <textarea id="req-user-message" rows="3" placeholder="e.g., Need G+1 duplex plan with first-floor pooja temple, hall, kitchen, and civil BOQ..." required></textarea>
-
-        <div class="emp-modal-actions">
-          <button id="emp-modal-cancel" type="button" class="emp-btn-secondary">Cancel</button>
-          <button type="submit" class="emp-btn-primary">Send Request to Group</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- ======================================================================
        VIEW 4: CIVIL CONSEQUENCE (250 MATERIALS & BOQ)
        ====================================================================== -->
   <div id="civil-view" class="view-hidden">
@@ -1012,7 +968,6 @@
       </div>
 
       <div class="civil-nav-buttons">
-        <button type="button" class="secondary-btn" id="btn-switch-to-emp-from-civil"><i class="fa-solid fa-users-gear"></i> Employees</button>
         <button type="button" class="secondary-btn" id="btn-switch-to-elec-from-civil"><i class="fa-solid fa-bolt"></i> Electrical Hub</button>
         <button type="button" class="secondary-btn" id="btn-open-blueprint-gallery-from-civil"><i class="fa-solid fa-images"></i> House Blueprints</button>
         <button type="button" class="secondary-btn" id="btn-back-hub-from-civil"><i class="fa-solid fa-house"></i> Hub</button>
@@ -1120,7 +1075,7 @@
   </div>
 
   <!-- ======================================================================
-       VIEW 5: ELECTRICAL APPLIANCES DATABASE (PIPELINE 4)
+       VIEW 5: ELECTRICAL APPLIANCES DATABASE (PIPELINE 3)
        ====================================================================== -->
   <div id="electrical-view" class="view-hidden">
     <div class="elec-navbar">
@@ -1419,49 +1374,9 @@
 
   <!-- IMPORTANT ORDER: drone-survey.js loads BEFORE app.js to hook #leaflet-map automatically -->
   <script src="drone-survey.js"></script>
+  <script src="ekhata.js"></script>
   <script src="app.js"></script>
-  <script src="employees.js"></script>
   <script src="floor-approval.js"></script>
-
-  <!-- Navigation Bridge for Employee Directory View -->
-  <script>
-    (function () {
-      const ALL_VIEWS = ["hub-view", "workspace-view", "employee-view", "civil-view", "electrical-view"];
-
-      function showOnlyView(viewId) {
-        ALL_VIEWS.forEach((id) => {
-          const el = document.getElementById(id);
-          if (el) el.classList.toggle("view-hidden", id !== viewId);
-        });
-        window.scrollTo(0, 0);
-      }
-
-      function bindClick(id, handler) {
-        const el = document.getElementById(id);
-        if (el) el.addEventListener("click", handler);
-      }
-
-      bindClick("btn-mode-employees", () => showOnlyView("employee-view"));
-      bindClick("btn-switch-to-emp-from-ws", () => showOnlyView("employee-view"));
-      bindClick("btn-switch-to-emp-from-civil", () => showOnlyView("employee-view"));
-      bindClick("btn-back-hub-from-emp", () => showOnlyView("hub-view"));
-
-      function jumpToExisting(hubButtonId) {
-        const empEl = document.getElementById("employee-view");
-        if (empEl) empEl.classList.add("view-hidden");
-        const targetBtn = document.getElementById(hubButtonId);
-        if (targetBtn) targetBtn.click();
-      }
-
-      bindClick("btn-emp-to-realworld", () => jumpToExisting("btn-mode-realworld"));
-      bindClick("btn-emp-to-civil", () => jumpToExisting("btn-mode-civil"));
-      bindClick("btn-emp-to-elec", () => jumpToExisting("btn-mode-electrical"));
-    })();
-  </script>
+  <script src="mobile.js"></script>
 </body>
 </html>
-<script src="drone-survey.js"></script>
-<script src="ekhata.js"></script>
-<script src="app.js"></script>
-<script src="employees.js"></script>
-<script src="floor-approval.js"></script>
